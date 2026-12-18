@@ -1,0 +1,485 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>원격 도어락 시스템 블록도</title><style>
+:root{--bg:#F1F2EE;--panel:#FBFCF9;--panel2:#F4F6F1;--ink:#161A17;--ink2:#39423C;--dim:#5F6A63;--line:#CDD4CC;--hair:#E0E5DE;--accent:#B0491C;--ok:#2F6B2A;--warn:#B06000}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101512;--panel:#181F1B;--panel2:#1D251F;--ink:#E5EAE5;--ink2:#C4CDC6;--dim:#93A099;--line:#2D3832;--hair:#242E28;--accent:#E38150;--ok:#7FC777;--warn:#E0A040}}
+:root[data-theme="dark"]{--bg:#101512;--panel:#181F1B;--panel2:#1D251F;--ink:#E5EAE5;--ink2:#C4CDC6;--dim:#93A099;--line:#2D3832;--hair:#242E28;--accent:#E38150;--ok:#7FC777;--warn:#E0A040}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;font-variant-numeric:tabular-nums;line-height:1.6;word-break:keep-all}
+.wrap{max-width:1600px;margin:0 auto;padding:0 20px 80px}
+header{padding:28px 0 18px;border-bottom:2px solid var(--ink)}
+h1{margin:0 0 6px;font-size:26px}
+.meta{color:var(--dim);font-size:13px}
+.lead{margin:14px 0 0;font-size:15px;color:var(--ink2);max-width:980px}
+section{margin-top:34px}
+h2{font-size:18px;margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.frame{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:#FFFFF6}
+figure{margin:0}
+figcaption{font-size:13.5px;color:var(--ink2);margin-top:10px;max-width:1000px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--ink2);margin:10px 0 0}
+.legend i{display:inline-block;width:26px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.legend b{display:inline-block;width:14px;height:11px;border:1.5px solid;vertical-align:middle;margin-right:6px;border-radius:2px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;background:var(--panel)}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2);font-size:12.5px;color:var(--ink2);white-space:nowrap}
+td.bid,td.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;white-space:nowrap}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:3px;border:1px solid;white-space:nowrap}
+.p-ok{color:var(--ok)}.p-warn{color:var(--warn)}.p-dim{color:var(--dim)}
+.note{font-size:13px;color:var(--dim);margin:8px 0 0}
+</style></head><body data-trk-doc="doorlock-blockdiagram"><div class="wrap"><header><h1>원격 도어락 시스템 블록도</h1><div class="meta">컴퓨터응용 기말 과제 · v0.3 · 2026-12-12 · 블록 16개 · 연결 22개</div><p class="lead">문 구동은 아두이노 전담, 라즈베리파이는 인식·웹·기록 담당. 두 장치는 USB 시리얼 1개로 연결. 라즈베리파이 정지 시에도 키패드·안쪽 버튼 개방 가능.</p></header><section data-block="overview" data-trk-skip><h2>전체 블록도</h2><figure><div class="frame"><svg class="bd" viewBox="0 0 1540 760" role="img" aria-label="입구의 입력을 아두이노가 받아 문을 움직이고, 라즈베리파이가 얼굴·BLE·웹 명령을 판정해 시리얼로 열기 명령을 내리는 구조"><style>
+.bd{display:block;width:100%;min-width:1100px;height:auto;background:#FFFFF6}
+.bd text{font-family:Pretendard,"Malgun Gothic","Noto Sans KR",system-ui,sans-serif}
+.zone{fill:none;stroke:#B9BFAE;stroke-dasharray:3 4}
+.zonet{font-size:12.5px;font-weight:700;fill:#6B5A50;letter-spacing:.04em}
+.blk rect{stroke-width:1.5}
+.blk.ar rect{fill:#EEF4FB;stroke:#1F4E8C}
+.blk.rp rect{fill:#F1F7EC;stroke:#2F6B2A}
+.blk.ex rect{fill:#FBFBF4;stroke:#6B5A50;stroke-dasharray:6 4}
+.blk.prop rect{fill:#FFFFF6;stroke-dasharray:5 4}
+.blk .id{font-family:ui-monospace,Consolas,monospace;font-size:10.5px;fill:#6B5A50}
+.blk .t{font-size:14px;font-weight:700;fill:#161A17}
+.blk .s{font-size:11px;fill:#4A534D}
+.blk .tag{font-size:10px;font-weight:700;fill:#B06000}
+.ln{fill:none;stroke:#1F4E8C;stroke-width:1.6}
+.ln.usb{stroke:#B0491C;stroke-width:2.8}
+.ln.rf{stroke:#6B3FA0;stroke-dasharray:7 4}
+.ln.sw{stroke:#2F6B2A}
+.lb{font-size:11px;font-weight:600;fill:#161A17;paint-order:stroke;stroke:#FFFFF6;stroke-width:4px;stroke-linejoin:round}
+.lb.usb{fill:#B0491C}.lb.rf{fill:#6B3FA0}.lb.sw{fill:#2F6B2A}
+.lb.mid{text-anchor:middle}.lb.end{text-anchor:end}
+.busnote{font-size:11px;font-weight:700;fill:#B0491C;text-anchor:middle}
+.blk.i-part rect{stroke-dasharray:7 3}
+.blk.i-none rect{fill:#F4F4EF;stroke:#8C8C84;stroke-dasharray:3 3}
+.blk.i-none .t{fill:#6B6B64}
+.blk .tag.i-ok{fill:#2F6B2A}.blk .tag.i-part{fill:#B06000}.blk .tag.i-none{fill:#8C8C84}
+.blk.s-same rect{fill:#F1F7EC;stroke:#2F6B2A}
+.blk.s-pc rect{fill:#FFF3DC;stroke:#B06000}
+.blk.s-virt rect{fill:#F3EEFA;stroke:#6B3FA0;stroke-dasharray:6 4}
+.blk .tag.s-same{fill:#2F6B2A}.blk .tag.s-pc{fill:#B06000}.blk .tag.s-virt{fill:#6B3FA0}
+</style><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs><rect class="zone" x="20" y="40" width="200" height="380" rx="6"/><text class="zonet" x="30" y="58">문 바깥 (입구)</text><rect class="zone" x="20" y="450" width="200" height="290" rx="6"/><text class="zonet" x="30" y="468">문 안쪽</text><rect class="zone" x="325" y="40" width="240" height="700" rx="6"/><text class="zonet" x="335" y="58">아두이노 우노</text><rect class="zone" x="640" y="40" width="650" height="700" rx="6"/><text class="zonet" x="650" y="58">라즈베리파이 4 (문 옆에 설치)</text><text class="zonet" x="1350" y="58">바깥 세상</text><g class="blk ar i-none" data-bid="AR-01"><rect x="340" y="70" width="210" height="660" rx="4"/><text class="id" x="348" y="85">AR-01</text><text class="t" x="445" y="409" text-anchor="middle">아두이노 펌웨어</text><text class="tag i-none" x="542" y="85" text-anchor="end">없음</text></g><g class="blk ar i-part" data-bid="AR-02"><rect x="30" y="80" width="180" height="50" rx="4"/><text class="id" x="38" y="95">AR-02</text><text class="t" x="120" y="114" text-anchor="middle">키패드 4×4</text><text class="tag i-part" x="202" y="95" text-anchor="end">일부</text></g><g class="blk ar i-part" data-bid="AR-03"><rect x="30" y="170" width="180" height="50" rx="4"/><text class="id" x="38" y="185">AR-03</text><text class="t" x="120" y="204" text-anchor="middle">PIR 모션 인식센서</text><text class="tag i-part" x="202" y="185" text-anchor="end">일부</text></g><g class="blk ar i-none" data-bid="AR-04"><rect x="30" y="260" width="180" height="50" rx="4"/><text class="id" x="38" y="275">AR-04</text><text class="t" x="120" y="294" text-anchor="middle">상태 LED · 부저</text><text class="tag i-none" x="202" y="275" text-anchor="end">없음</text></g><g class="blk ar i-part" data-bid="AR-05"><rect x="30" y="350" width="180" height="50" rx="4"/><text class="id" x="38" y="365">AR-05</text><text class="t" x="120" y="384" text-anchor="middle">문 구동 모터</text><text class="tag i-part" x="202" y="365" text-anchor="end">일부</text></g><g class="blk ar i-part" data-bid="AR-06"><rect x="30" y="490" width="180" height="50" rx="4"/><text class="id" x="38" y="505">AR-06</text><text class="t" x="120" y="524" text-anchor="middle">열림 버튼</text><text class="tag i-part" x="202" y="505" text-anchor="end">일부</text></g><g class="blk ar i-none" data-bid="AR-07"><rect x="30" y="580" width="180" height="50" rx="4"/><text class="id" x="38" y="595">AR-07</text><text class="t" x="120" y="614" text-anchor="middle">문 열림 감지 (리드 스위치)</text><text class="tag i-none" x="202" y="595" text-anchor="end">없음</text></g><g class="blk ar i-none" data-bid="AR-08"><rect x="30" y="670" width="180" height="50" rx="4"/><text class="id" x="38" y="685">AR-08</text><text class="t" x="120" y="704" text-anchor="middle">불꽃 센서</text><text class="tag i-none" x="202" y="685" text-anchor="end">없음</text></g><g class="blk rp i-ok" data-bid="RP-01"><rect x="660" y="300" width="150" height="110" rx="4"/><text class="id" x="668" y="315">RP-01</text><text class="t" x="735" y="364" text-anchor="middle">시리얼 통신</text><text class="tag i-ok" x="802" y="315" text-anchor="end">구현</text></g><g class="blk rp i-part" data-bid="RP-02"><rect x="870" y="300" width="180" height="110" rx="4"/><text class="id" x="878" y="315">RP-02</text><text class="t" x="960" y="364" text-anchor="middle">판정 · 중계</text><text class="tag i-part" x="1042" y="315" text-anchor="end">일부</text></g><g class="blk rp i-none" data-bid="RP-03"><rect x="870" y="70" width="180" height="80" rx="4"/><text class="id" x="878" y="85">RP-03</text><text class="t" x="960" y="119" text-anchor="middle">BLE 근접 확인</text><text class="tag i-none" x="1042" y="85" text-anchor="end">없음</text></g><g class="blk rp i-ok" data-bid="RP-04"><rect x="660" y="480" width="150" height="110" rx="4"/><text class="id" x="668" y="495">RP-04</text><text class="t" x="735" y="544" text-anchor="middle">카메라 · 얼굴 인식</text><text class="tag i-ok" x="802" y="495" text-anchor="end">구현</text></g><g class="blk rp i-part" data-bid="RP-05"><rect x="870" y="480" width="180" height="110" rx="4"/><text class="id" x="878" y="495">RP-05</text><text class="t" x="960" y="544" text-anchor="middle">웹 서버</text><text class="tag i-part" x="1042" y="495" text-anchor="end">일부</text></g><g class="blk rp i-ok" data-bid="RP-06"><rect x="1110" y="320" width="160" height="90" rx="4"/><text class="id" x="1118" y="335">RP-06</text><text class="t" x="1190" y="374" text-anchor="middle">로그 저장</text><text class="tag i-ok" x="1262" y="335" text-anchor="end">구현</text></g><g class="blk ex i-none" data-bid="EX-01"><rect x="1350" y="70" width="170" height="80" rx="4"/><text class="id" x="1358" y="85">EX-01</text><text class="t" x="1435" y="119" text-anchor="middle">등록된 폰 (BLE)</text><text class="tag i-none" x="1512" y="85" text-anchor="end">없음</text></g><g class="blk ex i-ok" data-bid="EX-02"><rect x="1350" y="520" width="170" height="90" rx="4"/><text class="id" x="1358" y="535">EX-02</text><text class="t" x="1435" y="574" text-anchor="middle">사용자 폰 · PC 브라우저</text><text class="tag i-ok" x="1512" y="535" text-anchor="end">구현</text></g><polyline class="ln " points="210,105 340,105" marker-end="url(#ah)"/><text class="lb  mid" x="275" y="99">비밀번호</text><polyline class="ln " points="210,195 340,195" marker-end="url(#ah)"/><text class="lb  mid" x="275" y="189">사람 감지</text><polyline class="ln " points="340,285 210,285" marker-end="url(#ah)"/><text class="lb  mid" x="275" y="279">상태 표시</text><polyline class="ln " points="340,375 210,375" marker-end="url(#ah)"/><text class="lb  mid" x="275" y="369">열기 · 닫기</text><polyline class="ln " points="210,515 340,515" marker-end="url(#ah)"/><text class="lb  mid" x="275" y="509">안에서 열기</text><polyline class="ln " points="210,605 340,605" marker-end="url(#ah)"/><text class="lb  mid" x="275" y="599">문 실제 상태</text><polyline class="ln " points="210,695 340,695" marker-end="url(#ah)"/><text class="lb  mid" x="275" y="689">화재 감지</text><polyline class="ln usb" points="550,330 660,330" marker-end="url(#ah)"/><text class="lb usb mid" x="605" y="324">이벤트</text><polyline class="ln usb" points="660,380 550,380" marker-end="url(#ah)"/><text class="lb usb mid" x="605" y="398">명령</text><polyline class="ln sw" points="810,330 870,330" marker-end="url(#ah)"/><polyline class="ln sw" points="870,380 810,380" marker-end="url(#ah)"/><polyline class="ln sw" points="935,300 935,150" marker-end="url(#ah)"/><text class="lb sw end" x="929" y="230">감지 시 확인</text><polyline class="ln sw" points="1000,150 1000,300" marker-end="url(#ah)"/><text class="lb sw " x="1006" y="230">폰 근접</text><polyline class="ln sw" points="790,480 790,445 890,445 890,410" marker-end="url(#ah)"/><text class="lb sw " x="796" y="439">얼굴 결과</text><polyline class="ln sw" points="810,510 870,510" marker-end="url(#ah)"/><text class="lb sw mid" x="840" y="504">영상</text><polyline class="ln sw" points="960,410 960,480" marker-end="url(#ah)"/><text class="lb sw end" x="954" y="450">상태</text><polyline class="ln sw" points="1020,480 1020,410" marker-end="url(#ah)"/><text class="lb sw " x="1026" y="450">원격 명령</text><polyline class="ln sw" points="1050,365 1110,365" marker-end="url(#ah)"/><text class="lb sw mid" x="1080" y="359">기록</text><polyline class="ln sw" points="1190,410 1190,510 1050,510" marker-end="url(#ah)"/><text class="lb sw " x="1196" y="470">로그</text><polyline class="ln rf" points="1350,110 1050,110" marker-end="url(#ah)"/><text class="lb rf mid" x="1200" y="104">BLE 신호</text><polyline class="ln rf" points="1350,545 1050,545" marker-end="url(#ah)"/><text class="lb rf mid" x="1215" y="539">원격 제어</text><polyline class="ln rf" points="1050,575 1350,575" marker-end="url(#ah)"/><text class="lb rf mid" x="1215" y="593">영상 · 상태 · 로그 · 알림</text><text class="busnote" x="605" y="359">USB 시리얼</text></svg></div><div class="legend"><span><b style="border-color:#1F4E8C;background:#EEF4FB"></b>아두이노 쪽</span><span><b style="border-color:#2F6B2A;background:#F1F7EC"></b>라즈베리파이 쪽</span><span><b style="border-color:#6B5A50;border-style:dashed"></b>바깥 기기</span><span><i style="border-color:#1F4E8C"></i>전선</span><span><i style="border-color:#B0491C"></i>USB 시리얼</span><span><i style="border-color:#2F6B2A"></i>라즈베리파이 안 프로그램끼리</span><span><i style="border-color:#6B3FA0;border-top-style:dashed"></i>무선 (BLE · Wi-Fi)</span><span><b style="border-color:#1F4E8C;border-style:dashed"></b>일부 구현</span><span><b style="border-color:#8C8C84;border-style:dotted;background:#F4F4EF"></b>구현 없음</span></div><figcaption>그림 1. 전체 블록도와 구현 현황 (화살표: 신호 방향)</figcaption></figure></section><section data-block="simview" data-trk-skip><h2>PC 시뮬레이션 구성도</h2><figure><div class="frame"><svg class="bd" viewBox="0 0 1540 760" role="img" aria-label="아두이노와 부품은 시뮬레이터로, 라즈베리파이는 PC로 대신하고 둘을 가상 시리얼로 잇는 구조"><style>
+.bd{display:block;width:100%;min-width:1100px;height:auto;background:#FFFFF6}
+.bd text{font-family:Pretendard,"Malgun Gothic","Noto Sans KR",system-ui,sans-serif}
+.zone{fill:none;stroke:#B9BFAE;stroke-dasharray:3 4}
+.zonet{font-size:12.5px;font-weight:700;fill:#6B5A50;letter-spacing:.04em}
+.blk rect{stroke-width:1.5}
+.blk.ar rect{fill:#EEF4FB;stroke:#1F4E8C}
+.blk.rp rect{fill:#F1F7EC;stroke:#2F6B2A}
+.blk.ex rect{fill:#FBFBF4;stroke:#6B5A50;stroke-dasharray:6 4}
+.blk.prop rect{fill:#FFFFF6;stroke-dasharray:5 4}
+.blk .id{font-family:ui-monospace,Consolas,monospace;font-size:10.5px;fill:#6B5A50}
+.blk .t{font-size:14px;font-weight:700;fill:#161A17}
+.blk .s{font-size:11px;fill:#4A534D}
+.blk .tag{font-size:10px;font-weight:700;fill:#B06000}
+.ln{fill:none;stroke:#1F4E8C;stroke-width:1.6}
+.ln.usb{stroke:#B0491C;stroke-width:2.8}
+.ln.rf{stroke:#6B3FA0;stroke-dasharray:7 4}
+.ln.sw{stroke:#2F6B2A}
+.lb{font-size:11px;font-weight:600;fill:#161A17;paint-order:stroke;stroke:#FFFFF6;stroke-width:4px;stroke-linejoin:round}
+.lb.usb{fill:#B0491C}.lb.rf{fill:#6B3FA0}.lb.sw{fill:#2F6B2A}
+.lb.mid{text-anchor:middle}.lb.end{text-anchor:end}
+.busnote{font-size:11px;font-weight:700;fill:#B0491C;text-anchor:middle}
+.blk.i-part rect{stroke-dasharray:7 3}
+.blk.i-none rect{fill:#F4F4EF;stroke:#8C8C84;stroke-dasharray:3 3}
+.blk.i-none .t{fill:#6B6B64}
+.blk .tag.i-ok{fill:#2F6B2A}.blk .tag.i-part{fill:#B06000}.blk .tag.i-none{fill:#8C8C84}
+.blk.s-same rect{fill:#F1F7EC;stroke:#2F6B2A}
+.blk.s-pc rect{fill:#FFF3DC;stroke:#B06000}
+.blk.s-virt rect{fill:#F3EEFA;stroke:#6B3FA0;stroke-dasharray:6 4}
+.blk .tag.s-same{fill:#2F6B2A}.blk .tag.s-pc{fill:#B06000}.blk .tag.s-virt{fill:#6B3FA0}
+</style><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs><rect class="zone" x="20" y="40" width="200" height="380" rx="6"/><text class="zonet" x="30" y="58">가상 부품 (문 바깥)</text><rect class="zone" x="20" y="450" width="200" height="290" rx="6"/><text class="zonet" x="30" y="468">가상 부품 (문 안쪽)</text><rect class="zone" x="325" y="40" width="240" height="700" rx="6"/><text class="zonet" x="335" y="58">아두이노 시뮬레이터</text><rect class="zone" x="640" y="40" width="650" height="700" rx="6"/><text class="zonet" x="650" y="58">PC (라즈베리파이 대신)</text><text class="zonet" x="1350" y="58">바깥 세상</text><g class="blk s-same" data-bid="AR-01"><rect x="340" y="70" width="210" height="660" rx="4"/><text class="id" x="348" y="85">AR-01</text><text class="t" x="445" y="409" text-anchor="middle">아두이노 펌웨어</text><text class="tag s-same" x="542" y="85" text-anchor="end">그대로</text></g><g class="blk s-virt" data-bid="AR-02"><rect x="30" y="80" width="180" height="50" rx="4"/><text class="id" x="38" y="95">AR-02</text><text class="t" x="120" y="114" text-anchor="middle">키패드 4×4</text><text class="tag s-virt" x="202" y="95" text-anchor="end">가상</text></g><g class="blk s-virt" data-bid="AR-03"><rect x="30" y="170" width="180" height="50" rx="4"/><text class="id" x="38" y="185">AR-03</text><text class="t" x="120" y="204" text-anchor="middle">PIR 모션 인식센서</text><text class="tag s-virt" x="202" y="185" text-anchor="end">가상</text></g><g class="blk s-virt" data-bid="AR-04"><rect x="30" y="260" width="180" height="50" rx="4"/><text class="id" x="38" y="275">AR-04</text><text class="t" x="120" y="294" text-anchor="middle">상태 LED · 부저</text><text class="tag s-virt" x="202" y="275" text-anchor="end">가상</text></g><g class="blk s-virt" data-bid="AR-05"><rect x="30" y="350" width="180" height="50" rx="4"/><text class="id" x="38" y="365">AR-05</text><text class="t" x="120" y="384" text-anchor="middle">문 구동 모터</text><text class="tag s-virt" x="202" y="365" text-anchor="end">가상</text></g><g class="blk s-virt" data-bid="AR-06"><rect x="30" y="490" width="180" height="50" rx="4"/><text class="id" x="38" y="505">AR-06</text><text class="t" x="120" y="524" text-anchor="middle">열림 버튼</text><text class="tag s-virt" x="202" y="505" text-anchor="end">가상</text></g><g class="blk s-virt" data-bid="AR-07"><rect x="30" y="580" width="180" height="50" rx="4"/><text class="id" x="38" y="595">AR-07</text><text class="t" x="120" y="614" text-anchor="middle">문 열림 감지 (리드 스위치)</text><text class="tag s-virt" x="202" y="595" text-anchor="end">가상</text></g><g class="blk s-virt" data-bid="AR-08"><rect x="30" y="670" width="180" height="50" rx="4"/><text class="id" x="38" y="685">AR-08</text><text class="t" x="120" y="704" text-anchor="middle">불꽃 센서</text><text class="tag s-virt" x="202" y="685" text-anchor="end">가상</text></g><g class="blk s-pc" data-bid="RP-01"><rect x="660" y="300" width="150" height="110" rx="4"/><text class="id" x="668" y="315">RP-01</text><text class="t" x="735" y="364" text-anchor="middle">시리얼 통신</text><text class="tag s-pc" x="802" y="315" text-anchor="end">PC 대체</text></g><g class="blk s-same" data-bid="RP-02"><rect x="870" y="300" width="180" height="110" rx="4"/><text class="id" x="878" y="315">RP-02</text><text class="t" x="960" y="364" text-anchor="middle">판정 · 중계</text><text class="tag s-same" x="1042" y="315" text-anchor="end">그대로</text></g><g class="blk s-pc" data-bid="RP-03"><rect x="870" y="70" width="180" height="80" rx="4"/><text class="id" x="878" y="85">RP-03</text><text class="t" x="960" y="119" text-anchor="middle">BLE 근접 확인</text><text class="tag s-pc" x="1042" y="85" text-anchor="end">PC 대체</text></g><g class="blk s-pc" data-bid="RP-04"><rect x="660" y="480" width="150" height="110" rx="4"/><text class="id" x="668" y="495">RP-04</text><text class="t" x="735" y="544" text-anchor="middle">카메라 · 얼굴 인식</text><text class="tag s-pc" x="802" y="495" text-anchor="end">PC 대체</text></g><g class="blk s-same" data-bid="RP-05"><rect x="870" y="480" width="180" height="110" rx="4"/><text class="id" x="878" y="495">RP-05</text><text class="t" x="960" y="544" text-anchor="middle">웹 서버</text><text class="tag s-same" x="1042" y="495" text-anchor="end">그대로</text></g><g class="blk s-same" data-bid="RP-06"><rect x="1110" y="320" width="160" height="90" rx="4"/><text class="id" x="1118" y="335">RP-06</text><text class="t" x="1190" y="374" text-anchor="middle">로그 저장</text><text class="tag s-same" x="1262" y="335" text-anchor="end">그대로</text></g><g class="blk s-same" data-bid="EX-01"><rect x="1350" y="70" width="170" height="80" rx="4"/><text class="id" x="1358" y="85">EX-01</text><text class="t" x="1435" y="119" text-anchor="middle">등록된 폰 (BLE)</text><text class="tag s-same" x="1512" y="85" text-anchor="end">그대로</text></g><g class="blk s-same" data-bid="EX-02"><rect x="1350" y="520" width="170" height="90" rx="4"/><text class="id" x="1358" y="535">EX-02</text><text class="t" x="1435" y="574" text-anchor="middle">사용자 폰 · PC 브라우저</text><text class="tag s-same" x="1512" y="535" text-anchor="end">그대로</text></g><polyline class="ln " points="210,105 340,105" marker-end="url(#ah)"/><text class="lb  mid" x="275" y="99">비밀번호</text><polyline class="ln " points="210,195 340,195" marker-end="url(#ah)"/><text class="lb  mid" x="275" y="189">사람 감지</text><polyline class="ln " points="340,285 210,285" marker-end="url(#ah)"/><text class="lb  mid" x="275" y="279">상태 표시</text><polyline class="ln " points="340,375 210,375" marker-end="url(#ah)"/><text class="lb  mid" x="275" y="369">열기 · 닫기</text><polyline class="ln " points="210,515 340,515" marker-end="url(#ah)"/><text class="lb  mid" x="275" y="509">안에서 열기</text><polyline class="ln " points="210,605 340,605" marker-end="url(#ah)"/><text class="lb  mid" x="275" y="599">문 실제 상태</text><polyline class="ln " points="210,695 340,695" marker-end="url(#ah)"/><text class="lb  mid" x="275" y="689">화재 감지</text><polyline class="ln usb" points="550,330 660,330" marker-end="url(#ah)"/><text class="lb usb mid" x="605" y="324">이벤트</text><polyline class="ln usb" points="660,380 550,380" marker-end="url(#ah)"/><text class="lb usb mid" x="605" y="398">명령</text><polyline class="ln sw" points="810,330 870,330" marker-end="url(#ah)"/><polyline class="ln sw" points="870,380 810,380" marker-end="url(#ah)"/><polyline class="ln sw" points="935,300 935,150" marker-end="url(#ah)"/><text class="lb sw end" x="929" y="230">감지 시 확인</text><polyline class="ln sw" points="1000,150 1000,300" marker-end="url(#ah)"/><text class="lb sw " x="1006" y="230">폰 근접</text><polyline class="ln sw" points="790,480 790,445 890,445 890,410" marker-end="url(#ah)"/><text class="lb sw " x="796" y="439">얼굴 결과</text><polyline class="ln sw" points="810,510 870,510" marker-end="url(#ah)"/><text class="lb sw mid" x="840" y="504">영상</text><polyline class="ln sw" points="960,410 960,480" marker-end="url(#ah)"/><text class="lb sw end" x="954" y="450">상태</text><polyline class="ln sw" points="1020,480 1020,410" marker-end="url(#ah)"/><text class="lb sw " x="1026" y="450">원격 명령</text><polyline class="ln sw" points="1050,365 1110,365" marker-end="url(#ah)"/><text class="lb sw mid" x="1080" y="359">기록</text><polyline class="ln sw" points="1190,410 1190,510 1050,510" marker-end="url(#ah)"/><text class="lb sw " x="1196" y="470">로그</text><polyline class="ln rf" points="1350,110 1050,110" marker-end="url(#ah)"/><text class="lb rf mid" x="1200" y="104">BLE 신호</text><polyline class="ln rf" points="1350,545 1050,545" marker-end="url(#ah)"/><text class="lb rf mid" x="1215" y="539">원격 제어</text><polyline class="ln rf" points="1050,575 1350,575" marker-end="url(#ah)"/><text class="lb rf mid" x="1215" y="593">영상 · 상태 · 로그 · 알림</text><text class="busnote" x="605" y="359">가상 시리얼</text></svg></div><div class="legend"><span><b style="border-color:#2F6B2A;background:#F1F7EC"></b>그대로 (실물과 같은 프로그램·기기)</span><span><b style="border-color:#B06000;background:#FFF3DC"></b>PC 장치로 대체</span><span><b style="border-color:#6B3FA0;border-style:dashed;background:#F3EEFA"></b>시뮬레이터의 가상 부품</span></div><figcaption>그림 2. PC 시뮬레이션 구성도</figcaption></figure></section><section data-trk-skip><h2>구현 현황</h2><div class="tw"><table><thead><tr><th>번호</th><th>이름</th><th>상태</th><th>내용</th></tr></thead><tbody><tr><td class="bid">AR-01</td><td><b>아두이노 펌웨어</b></td><td><span class="pill p-dim">없음</span></td><td>아두이노 스케치 없음. 파이썬 가짜 아두이노가 문 상태 4개와 3회 오류 차단만 흉내</td></tr><tr><td class="bid">AR-02</td><td><b>키패드 4×4</b></td><td><span class="pill p-warn">일부</span></td><td>가짜 아두이노의 정답·오답 버튼으로 흉내</td></tr><tr><td class="bid">AR-03</td><td><b>PIR 모션 인식센서</b></td><td><span class="pill p-warn">일부</span></td><td>가짜 아두이노가 감지 이벤트만 발생</td></tr><tr><td class="bid">AR-04</td><td><b>상태 LED · 부저</b></td><td><span class="pill p-dim">없음</span></td><td>표시 동작 없음</td></tr><tr><td class="bid">AR-05</td><td><b>문 구동 모터</b></td><td><span class="pill p-warn">일부</span></td><td>가짜 아두이노가 이동 시간 1초로 흉내</td></tr><tr><td class="bid">AR-06</td><td><b>열림 버튼</b></td><td><span class="pill p-warn">일부</span></td><td>가짜 아두이노의 버튼으로 흉내</td></tr><tr><td class="bid">AR-07</td><td><b>문 열림 감지 (리드 스위치)</b></td><td><span class="pill p-dim">없음</span></td><td>닫힘 확인, 강제 개방 발생 없음</td></tr><tr><td class="bid">AR-08</td><td><b>불꽃 센서</b></td><td><span class="pill p-dim">없음</span></td><td>화재 발생 없음</td></tr><tr><td class="bid">RP-01</td><td><b>시리얼 통신</b></td><td><span class="pill p-ok">구현</span></td><td>가짜·실물 포트 전환, 생존 확인. 실물 포트 시험 전</td></tr><tr><td class="bid">RP-02</td><td><b>판정 · 중계</b></td><td><span class="pill p-warn">일부</span></td><td>웹·얼굴 개방과 이벤트 분배 구현. BLE 판정, 보관 기록(LOG) 수신 없음</td></tr><tr><td class="bid">RP-03</td><td><b>BLE 근접 확인</b></td><td><span class="pill p-dim">없음</span></td><td>감지 이벤트 수신 자리만 있음</td></tr><tr><td class="bid">RP-04</td><td><b>카메라 · 얼굴 인식</b></td><td><span class="pill p-ok">구현</span></td><td>영상 전송, 얼굴 등록·인식 (PC 웹캠)</td></tr><tr><td class="bid">RP-05</td><td><b>웹 서버</b></td><td><span class="pill p-warn">일부</span></td><td>로그인, 영상, 원격 제어, 문 그림, 로그, 알림 구현. 시나리오 재생 없음</td></tr><tr><td class="bid">RP-06</td><td><b>로그 저장</b></td><td><span class="pill p-ok">구현</span></td><td>SQLite 저장, 최근 50건 조회</td></tr><tr><td class="bid">EX-01</td><td><b>등록된 폰 (BLE)</b></td><td><span class="pill p-dim">없음</span></td><td>폰 등록 절차 없음</td></tr><tr><td class="bid">EX-02</td><td><b>사용자 폰 · PC 브라우저</b></td><td><span class="pill p-ok">구현</span></td><td>브라우저 접속</td></tr></tbody></table></div><p class="note">기준: 2026-12-12 코드 유무. 구현 4 · 일부 6 · 없음 6.</p></section><section data-trk-skip><h2>PC 시뮬레이션 대체표</h2><div class="tw"><table><thead><tr><th>번호</th><th>이름</th><th>구분</th><th>PC에서의 모습</th><th>실물에서만 확인되는 것</th></tr></thead><tbody><tr><td class="bid">AR-01</td><td><b>아두이노 펌웨어</b></td><td><span class="pill p-ok">그대로</span></td><td>실물에 올릴 펌웨어를 아두이노 시뮬레이터에서 그대로 실행</td><td>전원 투입·리셋 동작</td></tr><tr><td class="bid">AR-02</td><td><b>키패드 4×4</b></td><td><span class="pill p-dim">가상 부품</span></td><td>가상 키패드 4×4를 마우스로 입력</td><td>눌림 감, 접촉 불량</td></tr><tr><td class="bid">AR-03</td><td><b>PIR 모션 인식센서</b></td><td><span class="pill p-dim">가상 부품</span></td><td>가상 감지 센서, 감지를 수동으로 발생</td><td>감지 각도·거리, 오감지</td></tr><tr><td class="bid">AR-04</td><td><b>상태 LED · 부저</b></td><td><span class="pill p-dim">가상 부품</span></td><td>가상 LED·부저</td><td>밝기, 음량</td></tr><tr><td class="bid">AR-05</td><td><b>문 구동 모터</b></td><td><span class="pill p-dim">가상 부품</span></td><td>가상 서보모터 (각도로 표시)</td><td>토크, 전압 강하, 문 구조</td></tr><tr><td class="bid">AR-06</td><td><b>열림 버튼</b></td><td><span class="pill p-dim">가상 부품</span></td><td>가상 누름 버튼</td><td>—</td></tr><tr><td class="bid">AR-07</td><td><b>문 열림 감지 (리드 스위치)</b></td><td><span class="pill p-dim">가상 부품</span></td><td>가상 스위치로 대체 (닫힘·열림 수동 전환)</td><td>자석 감지 간격, 설치 위치</td></tr><tr><td class="bid">AR-08</td><td><b>불꽃 센서</b></td><td><span class="pill p-dim">가상 부품</span></td><td>가상 스위치로 대체 (화재 수동 발생)</td><td>감지 거리, 햇빛 오감지</td></tr><tr><td class="bid">RP-01</td><td><b>시리얼 통신</b></td><td><span class="pill p-warn">PC 장치로 대체</span></td><td>가상 시리얼(TCP)로 시뮬레이터와 연결. 메시지 규격은 동일</td><td>USB 연결 시 자동 리셋, 단선</td></tr><tr><td class="bid">RP-02</td><td><b>판정 · 중계</b></td><td><span class="pill p-ok">그대로</span></td><td>같은 프로그램을 PC에서 실행</td><td>—</td></tr><tr><td class="bid">RP-03</td><td><b>BLE 근접 확인</b></td><td><span class="pill p-warn">PC 장치로 대체</span></td><td>PC 내장 블루투스로 폰 확인</td><td>라즈베리파이 안테나 기준 신호 세기</td></tr><tr><td class="bid">RP-04</td><td><b>카메라 · 얼굴 인식</b></td><td><span class="pill p-warn">PC 장치로 대체</span></td><td>PC 웹캠과 같은 인식 모델</td><td>카메라 모듈 연결, 처리 속도, 현관 조명</td></tr><tr><td class="bid">RP-05</td><td><b>웹 서버</b></td><td><span class="pill p-ok">그대로</span></td><td>같은 프로그램을 PC에서 실행</td><td>학교망에서의 외부 접속</td></tr><tr><td class="bid">RP-06</td><td><b>로그 저장</b></td><td><span class="pill p-ok">그대로</span></td><td>같은 프로그램을 PC에서 실행</td><td>—</td></tr><tr><td class="bid">EX-01</td><td><b>등록된 폰 (BLE)</b></td><td><span class="pill p-ok">그대로</span></td><td>실제 폰</td><td>—</td></tr><tr><td class="bid">EX-02</td><td><b>사용자 폰 · PC 브라우저</b></td><td><span class="pill p-ok">그대로</span></td><td>실제 폰·PC 브라우저</td><td>—</td></tr></tbody></table></div></section><section data-trk-skip><h2>개방 경로 5가지</h2><div class="tw"><table><thead><tr><th>경로</th><th>순서</th><th>경유 블록</th><th>필요 조건</th></tr></thead><tbody><tr><td>얼굴 인식</td><td>얼굴 검출 → 등록 인물 일치 → 열기 명령 → 시리얼 → 모터·LED 동작 → &quot;문 열림&quot; 보고 → 로그·웹 반영</td><td class="mono">RP-04 → RP-02 → RP-01 → AR-01 → AR-05 · AR-04</td><td><span class="pill p-warn">라즈베리파이 필요</span></td></tr><tr><td>적외선 감지 + BLE</td><td>사람 감지 → 이벤트 전송 → BLE로 등록 폰 확인 → 근접 시 열기 명령</td><td class="mono">AR-03 → AR-01 → RP-01 → RP-02 → RP-03 → RP-02 → RP-01 → AR-01</td><td><span class="pill p-warn">라즈베리파이 필요</span></td></tr><tr><td>키패드 비밀번호</td><td>비밀번호 입력 → 아두이노 단독 대조 → 일치 시 개방, 불일치 시 LED·부저 → 결과 보고</td><td class="mono">AR-02 → AR-01 → AR-05 · AR-04</td><td><span class="pill p-ok">아두이노 단독</span></td></tr><tr><td>안쪽 버튼</td><td>버튼 입력 → 무인증 개방 → 결과 보고</td><td class="mono">AR-06 → AR-01 → AR-05</td><td><span class="pill p-ok">아두이노 단독</span></td></tr><tr><td>웹 원격</td><td>웹 열기 버튼 → 웹 서버 → 판정 → 시리얼 → 아두이노 → &quot;문 열림&quot; 수신 후 웹 화면 갱신</td><td class="mono">EX-02 → RP-05 → RP-02 → RP-01 → AR-01</td><td><span class="pill p-warn">라즈베리파이 + 인터넷 필요</span></td></tr></tbody></table></div><p class="note">공통: 모터 동작 완료 후 "문 열림", 폐쇄 확인 후 "문 닫힘"을 시리얼로 전송.</p></section><section data-trk-skip><h2>블록 목록</h2><div class="tw"><table><thead><tr><th>번호</th><th>위치</th><th>이름</th><th>기능</th><th>상태</th><th>대응 요구</th></tr></thead><tbody><tr><td class="bid">AR-01</td><td>아두이노</td><td><b>아두이노 펌웨어</b></td><td>문 상태 관리, 모터·LED 구동, 결과 보고. 라즈베리파이 없이 키패드·안쪽 버튼 개방 가능</td><td><span class="pill p-ok">확정</span></td><td class="mono">R-2 R-4 R-5 U-4 U-6</td></tr><tr><td class="bid">AR-02</td><td>입구</td><td><b>키패드 4×4</b></td><td>바깥에서 비밀번호 입력. 대조는 아두이노 단독 수행</td><td><span class="pill p-ok">확정</span></td><td class="mono">R-5</td></tr><tr><td class="bid">AR-03</td><td>입구</td><td><b>PIR 모션 인식센서</b></td><td>문 앞 사람 감지. 감지 시에만 라즈베리파이가 BLE 확인</td><td><span class="pill p-ok">확정</span></td><td class="mono">U-2</td></tr><tr><td class="bid">AR-04</td><td>입구</td><td><b>상태 LED · 부저</b></td><td>문 상태와 인증 결과(미등록 포함)를 빛·소리로 표시</td><td><span class="pill p-ok">확정</span></td><td class="mono">U-3</td></tr><tr><td class="bid">AR-05</td><td>입구</td><td><b>문 구동 모터</b></td><td>문 개폐</td><td><span class="pill p-ok">확정</span></td><td class="mono">R-2</td></tr><tr><td class="bid">AR-06</td><td>안쪽</td><td><b>열림 버튼</b></td><td>안쪽에서 무인증 개방. 서버·통신과 무관</td><td><span class="pill p-ok">확정</span></td><td class="mono">U-4 R-5</td></tr><tr><td class="bid">AR-07</td><td>안쪽</td><td><b>문 열림 감지 (리드 스위치)</b></td><td>문의 실제 개폐 상태 확인. 강제 개방 감지</td><td><span class="pill p-ok">확정</span></td><td class="mono">R-4 U-6</td></tr><tr><td class="bid">AR-08</td><td>안쪽</td><td><b>불꽃 센서</b></td><td>화재 감지 시 무인증 개방 및 경보</td><td><span class="pill p-ok">확정</span></td><td class="mono">U-6</td></tr><tr><td class="bid">RP-01</td><td>라즈베리파이</td><td><b>시리얼 통신</b></td><td>아두이노와의 유일한 통로. 이벤트 수신, 명령 송신</td><td><span class="pill p-ok">확정</span></td><td class="mono">R-4 R-6</td></tr><tr><td class="bid">RP-02</td><td>라즈베리파이</td><td><b>판정 · 중계</b></td><td>개방 여부 판정. 얼굴 일치 또는 (사람 감지 AND 등록 폰 근접) 시 열기 명령. 웹 명령 중계</td><td><span class="pill p-ok">확정</span></td><td class="mono">R-2 U-1 U-2</td></tr><tr><td class="bid">RP-03</td><td>라즈베리파이</td><td><b>BLE 근접 확인</b></td><td>사람 감지 신호 수신 시 등록 폰의 근접 여부 확인</td><td><span class="pill p-ok">확정</span></td><td class="mono">U-2</td></tr><tr><td class="bid">RP-04</td><td>라즈베리파이</td><td><b>카메라 · 얼굴 인식</b></td><td>문 앞 영상 촬영 및 웹 전송, 등록 인물 여부 판별</td><td><span class="pill p-ok">확정</span></td><td class="mono">R-1 U-1</td></tr><tr><td class="bid">RP-05</td><td>라즈베리파이</td><td><b>웹 서버</b></td><td>영상, 원격 제어, 문 개폐 화면, 시나리오 재생, 로그 목록 제공</td><td><span class="pill p-ok">확정</span></td><td class="mono">R-1 R-2 R-3 U-5</td></tr><tr><td class="bid">RP-06</td><td>라즈베리파이</td><td><b>로그 저장</b></td><td>개폐, 인증 성공·실패, 비상 상황을 시각과 함께 저장</td><td><span class="pill p-ok">확정</span></td><td class="mono">R-3</td></tr><tr><td class="bid">EX-01</td><td>외부</td><td><b>등록된 폰 (BLE)</b></td><td>방문자가 소지한 폰. 등록된 경우 열쇠 역할</td><td><span class="pill p-ok">확정</span></td><td class="mono">U-2</td></tr><tr><td class="bid">EX-02</td><td>외부</td><td><b>사용자 폰 · PC 브라우저</b></td><td>웹 화면 접속 기기. 영상 확인, 원격 개폐, 로그 조회</td><td><span class="pill p-ok">확정</span></td><td class="mono">R-1 R-2 R-3</td></tr></tbody></table></div></section><section data-trk-skip><h2>연결 목록</h2><div class="tw"><table><thead><tr><th>송신</th><th>수신</th><th>구간</th><th>신호</th><th>통로</th></tr></thead><tbody><tr><td class="bid">AR-02</td><td class="bid">AR-01</td><td>키패드 4×4 → 아두이노 펌웨어</td><td><b>비밀번호</b></td><td>전선</td></tr><tr><td class="bid">AR-03</td><td class="bid">AR-01</td><td>PIR 모션 인식센서 → 아두이노 펌웨어</td><td><b>사람 감지</b></td><td>전선</td></tr><tr><td class="bid">AR-01</td><td class="bid">AR-04</td><td>아두이노 펌웨어 → 상태 LED · 부저</td><td><b>상태 표시</b></td><td>전선</td></tr><tr><td class="bid">AR-01</td><td class="bid">AR-05</td><td>아두이노 펌웨어 → 문 구동 모터</td><td><b>열기 · 닫기</b></td><td>전선</td></tr><tr><td class="bid">AR-06</td><td class="bid">AR-01</td><td>열림 버튼 → 아두이노 펌웨어</td><td><b>안에서 열기</b></td><td>전선</td></tr><tr><td class="bid">AR-07</td><td class="bid">AR-01</td><td>문 열림 감지 (리드 스위치) → 아두이노 펌웨어</td><td><b>문 실제 상태</b></td><td>전선</td></tr><tr><td class="bid">AR-08</td><td class="bid">AR-01</td><td>불꽃 센서 → 아두이노 펌웨어</td><td><b>화재 감지</b></td><td>전선</td></tr><tr><td class="bid">AR-01</td><td class="bid">RP-01</td><td>아두이노 펌웨어 → 시리얼 통신</td><td><b>이벤트</b></td><td>USB 시리얼</td></tr><tr><td class="bid">RP-01</td><td class="bid">AR-01</td><td>시리얼 통신 → 아두이노 펌웨어</td><td><b>명령</b></td><td>USB 시리얼</td></tr><tr><td class="bid">RP-01</td><td class="bid">RP-02</td><td>시리얼 통신 → 판정 · 중계</td><td><b>이벤트</b></td><td>프로그램 내부</td></tr><tr><td class="bid">RP-02</td><td class="bid">RP-01</td><td>판정 · 중계 → 시리얼 통신</td><td><b>명령</b></td><td>프로그램 내부</td></tr><tr><td class="bid">RP-02</td><td class="bid">RP-03</td><td>판정 · 중계 → BLE 근접 확인</td><td><b>감지 시 확인</b></td><td>프로그램 내부</td></tr><tr><td class="bid">RP-03</td><td class="bid">RP-02</td><td>BLE 근접 확인 → 판정 · 중계</td><td><b>폰 근접</b></td><td>프로그램 내부</td></tr><tr><td class="bid">RP-04</td><td class="bid">RP-02</td><td>카메라 · 얼굴 인식 → 판정 · 중계</td><td><b>얼굴 결과</b></td><td>프로그램 내부</td></tr><tr><td class="bid">RP-04</td><td class="bid">RP-05</td><td>카메라 · 얼굴 인식 → 웹 서버</td><td><b>영상</b></td><td>프로그램 내부</td></tr><tr><td class="bid">RP-02</td><td class="bid">RP-05</td><td>판정 · 중계 → 웹 서버</td><td><b>상태</b></td><td>프로그램 내부</td></tr><tr><td class="bid">RP-05</td><td class="bid">RP-02</td><td>웹 서버 → 판정 · 중계</td><td><b>원격 명령</b></td><td>프로그램 내부</td></tr><tr><td class="bid">RP-02</td><td class="bid">RP-06</td><td>판정 · 중계 → 로그 저장</td><td><b>기록</b></td><td>프로그램 내부</td></tr><tr><td class="bid">RP-06</td><td class="bid">RP-05</td><td>로그 저장 → 웹 서버</td><td><b>로그</b></td><td>프로그램 내부</td></tr><tr><td class="bid">EX-01</td><td class="bid">RP-03</td><td>등록된 폰 (BLE) → BLE 근접 확인</td><td><b>BLE 신호</b></td><td>블루투스</td></tr><tr><td class="bid">EX-02</td><td class="bid">RP-05</td><td>사용자 폰 · PC 브라우저 → 웹 서버</td><td><b>원격 제어</b></td><td>Wi-Fi · 웹</td></tr><tr><td class="bid">RP-05</td><td class="bid">EX-02</td><td>웹 서버 → 사용자 폰 · PC 브라우저</td><td><b>영상 · 상태 · 로그 · 알림</b></td><td>Wi-Fi · 웹</td></tr></tbody></table></div><p class="note">시리얼 메시지 규격: 설계 보고서 4.3절. 과제 지정 문구: "문 열림", "문 닫힘".</p></section><section data-trk-skip><h2>요구사항 대응</h2><div class="tw"><table><thead><tr><th>번호</th><th>출처</th><th>요구</th><th>대응 블록</th></tr></thead><tbody><tr><td class="bid">R-1</td><td><span class="pill p-dim">과제</span></td><td>외부에서 방문객 실시간 확인</td><td class="mono">RP-04 RP-05 EX-02</td></tr><tr><td class="bid">R-2</td><td><span class="pill p-dim">과제</span></td><td>원격 잠금 해제·잠금</td><td class="mono">AR-01 AR-05 RP-02 RP-05 EX-02</td></tr><tr><td class="bid">R-3</td><td><span class="pill p-dim">과제</span></td><td>개폐 이벤트 기록 및 알림</td><td class="mono">RP-05 RP-06 EX-02</td></tr><tr><td class="bid">R-4</td><td><span class="pill p-dim">과제</span></td><td>시리얼로 &quot;문 열림&quot;/&quot;문 닫힘&quot; 전송</td><td class="mono">AR-01 AR-07 RP-01</td></tr><tr><td class="bid">R-5</td><td><span class="pill p-dim">과제</span></td><td>통신 두절 시 현장 개방</td><td class="mono">AR-01 AR-02 AR-06</td></tr><tr><td class="bid">R-6</td><td><span class="pill p-dim">과제</span></td><td>통신 방식 정의</td><td class="mono">RP-01</td></tr><tr><td class="bid">U-1</td><td><span class="pill p-dim">추가</span></td><td>얼굴 인식 개방</td><td class="mono">RP-02 RP-04</td></tr><tr><td class="bid">U-2</td><td><span class="pill p-dim">추가</span></td><td>적외선 감지 시 BLE로 등록 폰 확인 후 개방</td><td class="mono">AR-03 RP-02 RP-03 EX-01</td></tr><tr><td class="bid">U-3</td><td><span class="pill p-dim">추가</span></td><td>LED·부저로 열림·잠김·미등록 표시</td><td class="mono">AR-04</td></tr><tr><td class="bid">U-4</td><td><span class="pill p-dim">추가</span></td><td>안쪽 버튼 개방</td><td class="mono">AR-01 AR-06</td></tr><tr><td class="bid">U-5</td><td><span class="pill p-dim">추가</span></td><td>웹에 문 개폐 모습 표시</td><td class="mono">RP-05</td></tr><tr><td class="bid">U-6</td><td><span class="pill p-dim">추가</span></td><td>예외 상황 대응 (서버 정지, 화재, 동시 입력)</td><td class="mono">AR-01 AR-07 AR-08</td></tr></tbody></table></div><p class="note">R: 과제 요구사항, U: 추가 기능.</p></section><section data-trk-skip><h2>자동 검사</h2><div class="tw"><table><thead><tr><th>번호</th><th>검사</th><th>결과</th></tr></thead><tbody><tr><td class="bid">CHK-1</td><td>연결의 양 끝이 전부 블록에 있음</td><td><span class="pill p-ok">통과</span></td></tr><tr><td class="bid">CHK-2</td><td>요구사항마다 맡는 블록이 1개 이상</td><td><span class="pill p-ok">통과</span></td></tr><tr><td class="bid">CHK-3</td><td>모든 블록이 그림에 있고 연결이 1개 이상</td><td><span class="pill p-ok">통과</span></td></tr><tr><td class="bid">CHK-4</td><td>블록이 가리키는 요구 번호가 전부 실제로 있음</td><td><span class="pill p-ok">통과</span></td></tr><tr><td class="bid">CHK-5</td><td>모든 블록에 구현 현황과 PC 시뮬레이션 구분이 있음</td><td><span class="pill p-ok">통과</span></td></tr></tbody></table></div></section></div><!--INTERACT-BEGIN-->
+<style>
+/* 회로도 문서의 조작 — 넷 점프 · 넷 이름 복사 · 우클릭 피드백. 정본은 이 파일 하나(scripts/add_interact.py 가 넣는다). */
+[data-net]{cursor:pointer}
+[data-net]:focus-visible{outline:2px solid var(--accent,#B0491C);outline-offset:2px}
+.netlit{paint-order:stroke;stroke:#FF8A3D;stroke-width:6px;stroke-linejoin:round}
+td.netlit{background:rgba(255,138,61,.22);stroke:none}
+.nettoast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));transform:translate(-50%,10px);
+  background:var(--ink,#161A17);color:var(--bg,#F1F2EE);padding:9px 16px;font-size:13.5px;font-weight:600;
+  font-family:ui-monospace,Consolas,"Malgun Gothic",monospace;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;
+  z-index:1000;box-shadow:0 4px 16px rgba(0,0,0,.25);max-width:calc(100vw - 32px)}
+.nettoast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.nettoast{transition:none}}
+
+.fb-pin{cursor:pointer}
+.fb-pin circle{fill:#E8590C;stroke:#fff;stroke-width:2}
+.fb-pin line{stroke:#E8590C;stroke-width:1.5}
+.fb-pin.done line{stroke:#2E7D32}.fb-pin.keep line{stroke:#1F5FAE}
+.fb-pin text{fill:#fff;font:700 10px ui-monospace,Consolas,monospace;text-anchor:middle;pointer-events:none}
+.fb-pin.done circle{fill:#2E7D32}
+.fb-pin.keep circle{fill:#1F5FAE}
+tr.fb-row > td{box-shadow:inset 0 -2px 0 #E8590C}
+tr.fb-row.done > td{box-shadow:inset 0 -2px 0 #2E7D32}
+tr.fb-row.keep > td{box-shadow:inset 0 -2px 0 #1F5FAE}
+.fb-tag{display:inline-block;margin-left:5px;padding:0 4px;background:#E8590C;color:#fff;font:700 10.5px ui-monospace,Consolas,monospace;cursor:pointer;vertical-align:1px}
+.fb-tag.done{background:#2E7D32}.fb-tag.keep{background:#1F5FAE}
+
+.fb-dlg,.fb-panel{position:fixed;z-index:1100;background:var(--panel,#FBFCF9);color:var(--ink,#161A17);
+  border:1px solid var(--ink,#161A17);box-shadow:0 6px 24px rgba(0,0,0,.28);font-size:13px;
+  font-family:Pretendard,"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+.fb-dlg{width:340px;max-width:calc(100vw - 16px);padding:10px}
+.fb-dlg h4{margin:0 0 6px;font-size:13px;font-weight:700}
+.fb-dlg .fb-lab{font-size:11.5px;color:var(--dim,#5F6A63);margin:6px 0 3px}
+.fb-chips{display:flex;flex-wrap:wrap;gap:4px}
+.fb-chips button{font:inherit;font-size:12.5px;padding:3px 8px;border:1px solid var(--line,#CDD4CC);background:transparent;color:inherit;cursor:pointer}
+.fb-chips button.on{background:var(--ink,#161A17);color:var(--bg,#F1F2EE);border-color:var(--ink,#161A17)}
+.fb-dlg textarea{width:100%;box-sizing:border-box;min-height:64px;margin-top:6px;font:inherit;padding:6px;
+  border:1px solid var(--line,#CDD4CC);background:var(--bg,#fff);color:inherit;resize:vertical}
+.fb-hint{font-size:11.5px;color:var(--dim,#5F6A63);margin-top:4px;min-height:16px}
+.fb-reply{font-size:12px;margin-top:6px;padding:5px 7px;background:var(--okbg,#E9F5EA);border-left:3px solid #2E7D32}
+.fb-btns{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
+.fb-btns button,.fb-panel button{font:inherit;font-size:12.5px;padding:4px 10px;border:1px solid var(--ink,#161A17);background:transparent;color:inherit;cursor:pointer}
+.fb-btns button.pri,.fb-panel button.pri{background:var(--ink,#161A17);color:var(--bg,#F1F2EE)}
+.fb-btns button.del{margin-right:auto;border-color:#B3261E;color:#B3261E}
+.fb-fab{position:fixed;right:14px;bottom:14px;z-index:1050;font:700 12.5px Pretendard,"Malgun Gothic",system-ui,sans-serif;
+  padding:7px 12px;border:1px solid var(--ink,#161A17);background:var(--panel,#FBFCF9);color:var(--ink,#161A17);cursor:pointer;
+  box-shadow:0 3px 12px rgba(0,0,0,.22)}
+.fb-fab.dirty{background:#E8590C;color:#fff;border-color:#E8590C}
+.fb-panel{right:14px;bottom:52px;width:420px;max-width:calc(100vw - 16px);max-height:min(70vh,640px);display:none;flex-direction:column}
+.fb-panel.on{display:flex}
+.fb-panel header{padding:8px 10px;border-bottom:1px solid var(--line,#CDD4CC);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.fb-panel header b{margin-right:auto}
+.fb-list{overflow:auto;padding:0;margin:0;list-style:none}
+.fb-list li{padding:6px 10px;border-bottom:1px solid var(--hair,#E0E5DE);cursor:pointer;line-height:1.45}
+.fb-list li:hover{background:var(--panel2,#F4F6F1)}
+.fb-list .k{font:700 11.5px ui-monospace,Consolas,monospace}
+.fb-list .t{display:inline-block;padding:0 4px;margin:0 4px;border:1px solid currentColor;font-size:11px}
+.fb-list li.done{color:var(--dim,#5F6A63)}
+.fb-list li.done .x{text-decoration:line-through}
+.fb-list .r{display:block;font-size:11.5px;color:#2E7D32}
+.fb-empty{padding:14px 10px;color:var(--dim,#5F6A63);font-size:12.5px;line-height:1.6}
+@media print{.fb-fab,.fb-panel,.fb-dlg,.nettoast{display:none!important}}
+</style>
+<script>
+(function(){
+  if (window.__schInteract) return; window.__schInteract = 1;
+  var D = document, B = D.body;
+
+  /* ───────── 알림 · 복사 ───────── */
+  var toast = D.createElement('div'), toastT = null;
+  toast.className = 'nettoast'; toast.setAttribute('role','status'); toast.setAttribute('aria-live','polite');
+  B.appendChild(toast);
+  function show(msg, ms){ toast.textContent = msg; toast.classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(function(){ toast.classList.remove('on'); }, ms || 1900); }
+  function copyText(t){
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t);
+    return new Promise(function(res, rej){
+      var ta = D.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      B.appendChild(ta); ta.select(); var ok = false; try { ok = D.execCommand('copy'); } catch(e){}
+      B.removeChild(ta); ok ? res() : rej(); });
+  }
+
+  /* ───────── 넷: 클릭 = 이동 · 우클릭 = 이름 복사 · Shift+우클릭 = 피드백 ───────── */
+  var idx = {}, ring = null;
+  [].forEach.call(D.querySelectorAll('[data-net]'), function(n){
+    (idx[n.dataset.net] = idx[n.dataset.net] || []).push(n); n.tabIndex = 0; n.setAttribute('role','link'); });
+  function copyNet(t){
+    var net = t.dataset.net;
+    copyText(net).then(function(){ show('복사됨: ' + net + '  (피드백은 Shift+우클릭)'); }).catch(function(){
+      var r = D.createRange(); r.selectNodeContents(t); var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      show('자동 복사가 막혀 있습니다. 선택된 글자를 Ctrl+C로 복사하세요: ' + net, 3200); });
+  }
+  function go(from, net){
+    var list = idx[net] || [];
+    if (list.length < 2){ show('이 넷은 이 블록에만 있습니다: ' + net); return; }
+    var next = list[(list.indexOf(from) + 1) % list.length];
+    next.scrollIntoView({behavior:'smooth', block:'center'});
+    [].forEach.call(D.querySelectorAll('.netlit'), function(e){ e.classList.remove('netlit'); });
+    list.forEach(function(e){ e.classList.add('netlit'); });
+    clearTimeout(ring);
+    ring = setTimeout(function(){ [].forEach.call(D.querySelectorAll('.netlit'), function(e){ e.classList.remove('netlit'); }); }, 2200);
+  }
+  function inUi(t){ return t.closest && t.closest('.fb-dlg,.fb-panel,.fb-fab'); }
+  /* 캡처 단계에서 받고 전파를 멈춘다 — 옛 문서에 남아 있는 넷 점프 스크립트가 같이 돌지 않게 */
+  D.addEventListener('click', function(e){
+    if (inUi(e.target)) return;
+    var t = e.target.closest && e.target.closest('[data-net]');
+    if (t){ e.stopPropagation(); go(t, t.dataset.net); }      /* 클릭은 늘 이동 — 조건을 달지 않는다 */
+  }, true);
+  D.addEventListener('keydown', function(e){
+    if (e.key !== 'Enter' || inUi(e.target)) return;
+    var t = e.target.closest && e.target.closest('[data-net]');
+    if (t){ e.stopPropagation(); go(t, t.dataset.net); }
+  }, true);
+
+  /* ───────── 피드백 저장소 ───────── */
+  var DOC = B.dataset.fbDoc || B.dataset.trkDoc || decodeURIComponent(location.pathname.split('/').pop() || 'doc').replace(/\.html?$/i,'');
+  var FILE = B.dataset.fbFile || '회로도_피드백.json';
+  var KEY = 'schem-fb::' + DOC;
+  var TYPES = ['삭제','추가','변경','이대로 둠','메모'];
+  var HINT = {'삭제':'이 부품·선을 뺍니다. 이유를 한 줄 적어 주면 좋습니다.',
+              '추가':'무엇을 어디에 넣을지 적습니다. 예: 여기 직렬 0 Ω 자리',
+              '변경':'값·부품·연결을 어떻게 바꿀지 적습니다. 예: 220 Ω → 270 Ω',
+              '이대로 둠':'의도한 것입니다. 다음 검토에서 다시 지적하지 않습니다.',
+              '메모':'질문이나 참고 사항.'};
+  var items = {}, dirty = false, fileHandle = null;
+  function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+  function lsSet(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+  function merge(list){ (list || []).forEach(function(it){
+    if (!it || !it.id) return; var cur = items[it.id];
+    if (!cur || (it.mtime || '') >= (cur.mtime || '')) items[it.id] = it; }); }
+  (function load(){
+    var emb = D.getElementById('sch-fb-data');
+    if (emb){ try { merge((JSON.parse(emb.textContent) || {}).items); } catch(e){} }
+    try { merge(JSON.parse(lsGet(KEY) || '[]')); } catch(e){}
+    dirty = lsGet(KEY + '::dirty') === '1';
+  })();
+  function persist(markDirty){
+    lsSet(KEY, JSON.stringify(all(true)));
+    if (markDirty !== undefined){ dirty = markDirty; lsSet(KEY + '::dirty', dirty ? '1' : '0'); }
+    render();
+  }
+  function all(withDeleted){
+    return Object.keys(items).map(function(k){ return items[k]; })
+      .filter(function(it){ return withDeleted || it.state !== 'deleted'; })
+      .sort(function(a, b){ return num(a.id) - num(b.id); });
+  }
+  function num(id){ return parseInt(String(id).replace(/\D/g,''), 10) || 0; }
+  function nextId(){ var m = 0; Object.keys(items).forEach(function(k){ m = Math.max(m, num(k)); }); return 'F' + (m + 1); }
+  function now(){ var d = new Date(), p = function(n){ return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
+  function cls(it){ return it.state === 'done' ? 'done' : (it.type === '이대로 둠' ? 'keep' : ''); }
+
+  /* ───────── 무엇을 눌렀는가 ───────── */
+  function refTexts(svg){ return [].slice.call(svg.querySelectorAll('text.ref')).filter(function(t){ return t.textContent.trim(); }); }
+  function svgPoint(svg, e){
+    var m = svg.getScreenCTM(); if (!m) return null;
+    var p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; p = p.matrixTransform(m.inverse());
+    return {x: Math.round(p.x), y: Math.round(p.y)};
+  }
+  function near(svg, pt, lim){
+    return refTexts(svg).map(function(t){ var b = t.getBBox();
+        var dx = Math.max(b.x - pt.x, 0, pt.x - (b.x + b.width)), dy = Math.max(b.y - pt.y, 0, pt.y - (b.y + b.height));
+        return {ref: t.textContent.trim(), d: Math.sqrt(dx*dx + dy*dy)}; })
+      .filter(function(o){ return o.d <= lim; }).sort(function(a, b){ return a.d - b.d; })
+      .map(function(o){ return o.ref; }).filter(function(r, i, a){ return a.indexOf(r) === i; }).slice(0, 4);
+  }
+  function blockOf(el){
+    var sec = el.closest('section');
+    if (!sec) return {id:'', name:''};
+    var h = sec.querySelector('h2');
+    return {id: sec.dataset.block || sec.id || '', name: h ? (h.firstChild && h.firstChild.textContent || h.textContent).trim() : ''};
+  }
+  function keyCell(tr){
+    var c = tr.querySelector('td.d, td.ref');
+    if (!c){ c = [].slice.call(tr.children).filter(function(x){ return x.tagName === 'TD' && !x.classList.contains('trk-c'); })[0]; }
+    return c || null;
+  }
+  function detect(e){
+    var t = e.target, blk, svg = t.closest && t.closest('svg');
+    if (svg && svg.closest('figure, .frame, section')){
+      var pt = svgPoint(svg, e); if (!pt) return null;
+      blk = blockOf(svg);
+      var sec = svg.closest('section'), svgs = sec ? [].slice.call(sec.querySelectorAll('svg')) : [svg];
+      var base = {block: blk.id, blockName: blk.name, svg: Math.max(0, svgs.indexOf(svg)), x: pt.x, y: pt.y};
+      var netEl = t.closest('[data-net]');
+      var cands = near(svg, pt, 70), c = (t.getAttribute('class') || '');
+      var opts = [];
+      if (netEl) opts.push({kind:'net', target: netEl.dataset.net});
+      if (t.tagName === 'text' && /(^| )ref( |$)/.test(c) && t.textContent.trim()){
+        opts.push({kind:'part', target: t.textContent.trim()});
+        cands = cands.filter(function(r){ return r !== t.textContent.trim(); });
+      }
+      var isWire = /^(w|wp|ws)$/.test(c.split(' ')[0]) || c.split(' ')[0] === 'dot';
+      if (isWire) opts.push({kind:'wire', target:'선'});
+      cands.forEach(function(r){ opts.push({kind:'part', target:r}); });
+      if (!isWire) opts.push({kind:'spot', target:'이 위치'});
+      /* 심벌 몸통을 누르면 가까운 지정자가 앞에 와서 그 부품이 기본 대상이 된다 */
+      base.near = near(svg, pt, 70); base.opts = opts; return base;
+    }
+    var tr = t.closest && t.closest('tr');
+    if (tr && tr.parentNode.tagName === 'TBODY'){
+      var kc = keyCell(tr); if (!kc) return null;
+      var label = kc.textContent.trim().replace(/\s+/g,' ').slice(0, 48); if (!label) return null;
+      blk = blockOf(tr);
+      var isPart = kc.matches('td.d, td.ref') || /^[A-Z]{1,4}\d+[A-Z]?$/.test(label);
+      var netEl2 = t.closest('[data-net]'), o2 = [];
+      if (netEl2) o2.push({kind:'net', target: netEl2.dataset.net});
+      o2.push({kind: isPart ? 'part' : 'row', target: label});
+      return {block: blk.id, blockName: blk.name, opts: o2, near: []};
+    }
+    return null;
+  }
+
+  /* ───────── 대화상자 ───────── */
+  var dlg = null;
+  function closeDlg(){ if (dlg){ dlg.remove(); dlg = null; } }
+  function el(tag, c, text){ var x = D.createElement(tag); if (c) x.className = c; if (text != null) x.textContent = text; return x; }
+  function kindWord(k){ return {part:'부품', net:'넷', wire:'선', spot:'위치', row:'표 항목'}[k] || k; }
+  function label(it){
+    var s = kindWord(it.kind) + (it.kind === 'wire' || it.kind === 'spot' ? '' : ' ' + it.target);
+    if ((it.kind === 'wire' || it.kind === 'spot') && it.near && it.near.length) s += ' (' + it.near.slice(0, 3).join(' · ') + ' 근처)';
+    return s;
+  }
+  function openDlg(ctx, cx, cy, edit){
+    closeDlg();
+    var it = edit || {kind: ctx.opts[0].kind, target: ctx.opts[0].target, type: '', text: ''};
+    dlg = el('div', 'fb-dlg');
+    dlg.appendChild(el('h4', '', (edit ? edit.id + ' · ' : '피드백 · ') + (ctx.blockName || ctx.block || '')));
+    if (!edit && ctx.opts.length > 1){
+      dlg.appendChild(el('div', 'fb-lab', '대상'));
+      var oc = el('div', 'fb-chips');
+      ctx.opts.forEach(function(o, i){
+        var b = el('button', i === 0 ? 'on' : '', o.kind === 'wire' || o.kind === 'spot' ? o.target : kindWord(o.kind) + ' ' + o.target);
+        b.type = 'button';
+        b.onclick = function(){ it.kind = o.kind; it.target = o.target;
+          [].forEach.call(oc.children, function(x){ x.classList.remove('on'); }); b.classList.add('on'); };
+        oc.appendChild(b); });
+      dlg.appendChild(oc);
+    } else {
+      dlg.appendChild(el('div', 'fb-lab', '대상 — ' + label(edit || {kind: it.kind, target: it.target, near: ctx.near})));
+    }
+    dlg.appendChild(el('div', 'fb-lab', '무엇을'));
+    var tc = el('div', 'fb-chips'), hint = el('div', 'fb-hint', '');
+    TYPES.forEach(function(ty){
+      var b = el('button', it.type === ty ? 'on' : '', ty); b.type = 'button';
+      b.onclick = function(){ it.type = ty; hint.textContent = HINT[ty];
+        [].forEach.call(tc.children, function(x){ x.classList.remove('on'); }); b.classList.add('on'); ta.focus(); };
+      tc.appendChild(b); });
+    dlg.appendChild(tc);
+    var ta = el('textarea'); ta.value = it.text || ''; ta.placeholder = '내용 (Ctrl+Enter 저장 · Esc 취소)';
+    dlg.appendChild(ta); hint.textContent = it.type ? HINT[it.type] : ''; dlg.appendChild(hint);
+    if (edit && edit.reply){ dlg.appendChild(el('div', 'fb-reply', '반영: ' + edit.reply)); }
+    var bt = el('div', 'fb-btns');
+    if (edit){ var del = el('button', 'del', '지우기'); del.type = 'button';
+      del.onclick = function(){ edit.state = 'deleted'; edit.mtime = now(); persist(true); closeDlg(); show(edit.id + ' 지움'); };
+      bt.appendChild(del); }
+    var no = el('button', '', '취소'); no.type = 'button'; no.onclick = closeDlg; bt.appendChild(no);
+    var ok = el('button', 'pri', '저장'); ok.type = 'button'; bt.appendChild(ok);
+    function commit(){
+      var text = ta.value.trim();
+      if (!it.type){ hint.textContent = '무엇을 할지 하나 고르세요.'; return; }
+      if (!text && it.type !== '삭제' && it.type !== '이대로 둠'){ hint.textContent = '내용을 적어 주세요.'; ta.focus(); return; }
+      if (edit){ edit.type = it.type; edit.text = text; edit.mtime = now(); if (edit.state === 'done'){ edit.state = 'open'; edit.reply = ''; } }
+      else {
+        var n = {id: nextId(), block: ctx.block, blockName: ctx.blockName, kind: it.kind, target: it.target,
+                 type: it.type, text: text, state: 'open', date: now(), mtime: now()};
+        if (ctx.x != null){ n.svg = ctx.svg; n.x = ctx.x; n.y = ctx.y; }
+        if (ctx.near && ctx.near.length) n.near = ctx.near;
+        items[n.id] = n;
+      }
+      persist(true); closeDlg(); show('피드백 저장됨 — 오른쪽 아래 「피드백」에서 파일로 내보내세요', 2600);
+    }
+    ok.onclick = commit;
+    dlg.addEventListener('keydown', function(e){
+      if (e.key === 'Escape'){ e.stopPropagation(); closeDlg(); }
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); commit(); } });
+    dlg.appendChild(bt); B.appendChild(dlg);
+    var r = dlg.getBoundingClientRect();
+    dlg.style.left = Math.max(8, Math.min(cx + 6, innerWidth - r.width - 8)) + 'px';
+    dlg.style.top = Math.max(8, Math.min(cy + 6, innerHeight - r.height - 8)) + 'px';
+    ta.focus();
+  }
+  function ctxOf(it){ return {block: it.block, blockName: it.blockName, opts: [{kind: it.kind, target: it.target}], near: it.near || []}; }
+
+  D.addEventListener('contextmenu', function(e){
+    if (inUi(e.target)) return;                                  /* 입력란에서는 브라우저 메뉴 그대로 */
+    var pin = e.target.closest && e.target.closest('.fb-pin, .fb-tag');
+    if (pin){ e.preventDefault(); e.stopPropagation(); var pit = items[pin.dataset.fb]; if (pit) openDlg(ctxOf(pit), e.clientX, e.clientY, pit); return; }
+    var net = e.target.closest && e.target.closest('[data-net]');
+    if (net && !e.shiftKey){ e.preventDefault(); e.stopPropagation(); copyNet(net); return; }
+    var ctx = detect(e); if (!ctx) return;
+    e.preventDefault(); e.stopPropagation(); openDlg(ctx, e.clientX, e.clientY, null);
+  }, true);
+  D.addEventListener('mousedown', function(e){ if (dlg && !dlg.contains(e.target) && e.button === 0) closeDlg(); }, true);
+  D.addEventListener('click', function(e){
+    var pin = e.target.closest && e.target.closest('.fb-pin, .fb-tag'); if (!pin) return;
+    e.stopPropagation(); var it = items[pin.dataset.fb]; if (it) openDlg(ctxOf(it), e.clientX, e.clientY, it);
+  }, true);
+
+  /* ───────── 표시: 도면의 핀 · 표의 꼬리표 · 목록 ───────── */
+  var NS = 'http://www.w3.org/2000/svg';
+  function secOf(it){
+    if (!it.block) return null;
+    var s = D.querySelector('section[data-block="' + it.block.replace(/"/g,'') + '"]');
+    return s || D.getElementById(it.block);
+  }
+  function pinAt(svg, x, y, it){
+    var g = D.createElementNS(NS, 'g'); g.setAttribute('class', 'fb-pin ' + cls(it)); g.setAttribute('data-fb', it.id);
+    var px = x + 11, py = y - 11;                                 /* 누른 자리의 글자·선을 가리지 않게 비켜 찍고 꼬리로 잇는다 */
+    var l = D.createElementNS(NS, 'line'); l.setAttribute('x1', x); l.setAttribute('y1', y); l.setAttribute('x2', px); l.setAttribute('y2', py);
+    var c = D.createElementNS(NS, 'circle'); c.setAttribute('cx', px); c.setAttribute('cy', py); c.setAttribute('r', 8);
+    var t = D.createElementNS(NS, 'text'); t.setAttribute('x', px); t.setAttribute('y', py + 4); t.textContent = num(it.id);
+    g.appendChild(l);
+    var ti = D.createElementNS(NS, 'title'); ti.textContent = it.id + ' ' + it.type + ' — ' + label(it) + (it.text ? ': ' + it.text : '');
+    g.appendChild(ti); g.appendChild(c); g.appendChild(t); svg.appendChild(g);
+  }
+  function render(){
+    [].forEach.call(D.querySelectorAll('.fb-pin, .fb-tag'), function(x){ x.remove(); });
+    [].forEach.call(D.querySelectorAll('tr.fb-row'), function(x){ x.classList.remove('fb-row','done','keep'); });
+    var list = all(false);
+    list.forEach(function(it){
+      var sec = secOf(it), placed = false;
+      if (it.x != null && sec){
+        var svg = sec.querySelectorAll('svg')[it.svg || 0];
+        if (svg){ pinAt(svg, it.x, it.y, it); placed = true; }
+      }
+      if (!placed && it.kind === 'part'){                         /* 표에서 남긴 부품 피드백 → 도면의 지정자 옆에 */
+        var hit = [].slice.call(D.querySelectorAll('svg text.ref')).filter(function(t){ return t.textContent.trim() === it.target; })[0];
+        if (hit){ var b = hit.getBBox(); pinAt(hit.ownerSVGElement, Math.round(b.x + b.width + 12), Math.round(b.y + b.height / 2), it); }
+      }
+      if (it.kind === 'part' || it.kind === 'row'){
+        [].forEach.call((it.kind === 'row' && sec ? sec : D).querySelectorAll('tbody tr'), function(tr){
+          var kc = keyCell(tr); if (!kc || kc.textContent.trim().replace(/\s+/g,' ').slice(0, 48) !== it.target) return;
+          tr.classList.add('fb-row'); if (cls(it)) tr.classList.add(cls(it));
+          var tag = el('span', 'fb-tag ' + cls(it), it.id); tag.dataset.fb = it.id; tag.title = it.type + (it.text ? ': ' + it.text : '');
+          kc.appendChild(tag); });
+      }
+    });
+    var open = list.filter(function(it){ return it.state !== 'done'; }).length;
+    fab.textContent = '피드백 ' + list.length + (open !== list.length ? ' (남은 ' + open + ')' : '') + (dirty ? ' · 파일로 저장 안 됨' : '');
+    fab.classList.toggle('dirty', dirty);
+    ul.innerHTML = '';
+    if (!list.length){ ul.appendChild(el('li', 'fb-empty', '도면의 부품·선이나 표의 줄을 우클릭하면 피드백을 남길 수 있습니다. 넷 이름은 우클릭 = 복사, Shift+우클릭 = 피드백.')); }
+    list.forEach(function(it){
+      var li = el('li', cls(it));
+      li.appendChild(el('span', 'k', it.id)); li.appendChild(el('span', 't', it.type));
+      li.appendChild(el('span', 'x', (it.blockName || it.block || '') + ' · ' + label(it) + (it.text ? ' — ' + it.text : '')));
+      if (it.reply) li.appendChild(el('span', 'r', '반영: ' + it.reply));
+      li.onclick = function(){
+        var p = D.querySelector('.fb-pin[data-fb="' + it.id + '"], .fb-tag[data-fb="' + it.id + '"]');
+        if (p) p.scrollIntoView({behavior:'smooth', block:'center'});
+      };
+      ul.appendChild(li); });
+  }
+
+  var fab = el('button', 'fb-fab', '피드백'); fab.type = 'button';
+  var panel = el('div', 'fb-panel'), ph = el('header'), ul = el('ul', 'fb-list');
+  ph.appendChild(el('b', '', '피드백 목록'));
+  var bSave = el('button', 'pri', '파일로 저장'), bCopy = el('button', '', 'Claude용 복사'), bX = el('button', '', '닫기');
+  [bSave, bCopy, bX].forEach(function(b){ b.type = 'button'; ph.appendChild(b); });
+  panel.appendChild(ph); panel.appendChild(ul); B.appendChild(panel); B.appendChild(fab);
+  fab.onclick = function(){ panel.classList.toggle('on'); };
+  bX.onclick = function(){ panel.classList.remove('on'); };
+
+  function payload(){ return JSON.stringify({doc: DOC, file: FILE, updated: now(), items: all(true)}, null, 1) + '\n'; }
+  function asText(){
+    return all(false).map(function(it){
+      return '[' + it.id + (it.state === 'done' ? ' 반영됨' : '') + '] ' + (it.block || '-') + ' · ' + label(it) + ' · ' + it.type + (it.text ? ' — ' + it.text : '');
+    }).join('\n');
+  }
+  bSave.onclick = function(){
+    var data = payload();
+    function done(how){ persist(false); show(how, 3600); }
+    function download(){
+      var a = D.createElement('a'); a.href = URL.createObjectURL(new Blob([data], {type:'application/json'})); a.download = FILE;
+      B.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+      done('내려받음: ' + FILE + ' — 회로도 HTML 이 있는 폴더로 옮겨 주세요');
+    }
+    function write(h){ return h.createWritable().then(function(w){ return w.write(data).then(function(){ return w.close(); }); })
+      .then(function(){ done('저장됨: ' + h.name); }); }
+    if (fileHandle){ write(fileHandle).catch(download); return; }
+    if (window.showSaveFilePicker){
+      window.showSaveFilePicker({suggestedName: FILE, types: [{description:'피드백', accept:{'application/json':['.json']}}]})
+        .then(function(h){ fileHandle = h; return write(h); })
+        .catch(function(err){ if (!err || err.name !== 'AbortError') download(); });
+    } else download();
+  };
+  bCopy.onclick = function(){
+    var t = asText(); if (!t){ show('피드백이 없습니다'); return; }
+    copyText(t).then(function(){ show('복사됨 — Claude 대화에 붙여 넣으세요'); }).catch(function(){ show('복사가 막혀 있습니다. 「파일로 저장」을 쓰세요', 3200); });
+  };
+  window.addEventListener('storage', function(e){ if (e.key === KEY){ try { merge(JSON.parse(e.newValue || '[]')); render(); } catch(x){} } });
+  render();
+})();
+</script>
+<!--INTERACT-END-->
+</body></html>

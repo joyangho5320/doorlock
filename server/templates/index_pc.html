@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>원격 디지털 도어락</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: "Malgun Gothic", sans-serif; background: #f3f4f6; color: #111827; margin: 0; }
+  header { background: #111827; color: #fff; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; }
+  header h1 { font-size: 17px; margin: 0; }
+  header a { color: #9ca3af; font-size: 13px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+  .card { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  .card h2 { font-size: 14px; margin: 0 0 12px; color: #374151; }
+  #video { width: 100%; border-radius: 8px; background: #000; display: block; }
+  .seen { margin-top: 8px; font-size: 14px; min-height: 20px; }
+  button { padding: 10px 14px; font-size: 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; }
+  button.primary { background: #16a34a; color: #fff; border: 0; }
+  button.dark { background: #374151; color: #fff; border: 0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  input[type=text] { padding: 9px; font-size: 14px; border-radius: 8px; border: 1px solid #cbd5e1; flex: 1; min-width: 100px; }
+
+  /* 문 그림 */
+  .doorbox { display: flex; gap: 20px; align-items: center; }
+  .frame { width: 110px; height: 180px; background: #1f2937; border: 6px solid #6b7280; border-radius: 4px; perspective: 500px; flex: none; }
+  .door { width: 100%; height: 100%; background: #b45309; border-radius: 2px; transform-origin: left center; transition: transform 1s ease; position: relative; }
+  .door::after { content: ""; position: absolute; right: 10px; top: 50%; width: 10px; height: 10px; border-radius: 50%; background: #fde68a; }
+  .frame.open .door { transform: rotateY(-75deg); }
+  .status { font-size: 22px; font-weight: bold; }
+  .status.open { color: #16a34a; }
+  .status.locked { color: #dc2626; }
+  .status.unknown { color: #6b7280; }
+  .sub { font-size: 13px; color: #6b7280; margin-top: 4px; min-height: 18px; }
+  .link { font-size: 13px; margin-top: 8px; }
+  .link.bad { color: #dc2626; font-weight: bold; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e5e7eb; }
+  .logwrap { max-height: 300px; overflow-y: auto; }
+  ul { list-style: none; padding: 0; margin: 10px 0 0; font-size: 14px; }
+  li { display: flex; justify-content: space-between; padding: 4px 0; }
+  li button { padding: 2px 8px; font-size: 12px; }
+
+  #toasts { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 10; }
+  .toast { padding: 10px 14px; border-radius: 8px; color: #fff; font-size: 14px; background: #374151; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+  .toast.ok { background: #16a34a; } .toast.warn { background: #d97706; } .toast.bad { background: #dc2626; }
+</style>
+</head>
+<body>
+<header>
+  <h1>원격 디지털 도어락</h1>
+  <a href="/logout">로그아웃</a>
+</header>
+<main>
+  <div>
+    <div class="card">
+      <h2>현관 카메라</h2>
+      <img id="video" alt="카메라 영상" hidden>
+      <div class="row" style="margin-top:8px">
+        <button id="viewbtn" onclick="toggleView()">실시간 보기</button>
+        <span class="sub" id="camstate"></span>
+      </div>
+      <div class="seen" id="seen"></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>비밀번호 오류 녹화</h2>
+      <img id="recview" alt="녹화" hidden style="width:100%;border-radius:8px;background:#000">
+      <ul id="recs"></ul>
+      <div class="sub">키패드가 눌릴 때마다 그때 화면을 저장합니다.</div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>출입 기록</h2>
+      <div class="logwrap">
+        <table><thead><tr><th>시각</th><th>이벤트</th><th>내용</th></tr></thead><tbody id="logs"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>문 상태</h2>
+      <div class="doorbox">
+        <div class="frame" id="frame"><div class="door"></div></div>
+        <div>
+          <div class="status unknown" id="status">확인 중</div>
+          <div class="sub" id="pending"></div>
+          <div class="link" id="link"></div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="primary" onclick="cmd('open')">열기</button>
+        <button class="dark" onclick="cmd('lock')">잠그기</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>얼굴 등록</h2>
+      <div class="row">
+        <input type="text" id="name" placeholder="이름">
+        <button onclick="enroll()">지금 화면으로 등록</button>
+        <button onclick="$('photo').click()">사진 파일로 등록</button>
+        <input type="file" id="photo" accept="image/jpeg,image/png" hidden onchange="enrollPhoto()">
+      </div>
+      <div class="sub" id="enrollmsg">카메라를 정면으로 보고 누르세요. 각도를 바꿔 2~3장 등록하면 인식이 잘 됩니다.</div>
+      <ul id="faces"></ul>
+    </div>
+
+    {% if fake %}
+    <div class="card" style="margin-top:16px">
+      <h2>가짜 아두이노 (현장 입력 흉내)</h2>
+      <div class="row">
+        <button onclick="sim('KEY_OK')">키패드 정답</button>
+        <button onclick="sim('KEY_FAIL')">키패드 오답</button>
+        <button onclick="sim('BUTTON')">안쪽 버튼</button>
+        <button onclick="sim('PIR')">사람 감지</button>
+      </div>
+      <div class="sub">아두이노가 연결되면 이 칸은 사라집니다.</div>
+    </div>
+    {% endif %}
+  </div>
+</main>
+<div id="toasts"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+async function api(method, url, body) {
+  const r = await fetch(url, { method, headers: {'Content-Type': 'application/json'},
+                               body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 401) { location.href = '/login'; return {}; }
+  return r.json();
+}
+
+function toast(text, level) {
+  const d = document.createElement('div');
+  d.className = 'toast ' + (level || '');
+  d.textContent = text;
+  $('toasts').appendChild(d);
+  setTimeout(() => d.remove(), 5000);
+}
+
+// 문 그림은 버튼을 눌렀을 때가 아니라 "문 열림"/"문 닫힘"을 받았을 때만 바뀐다
+function showState(s) {
+  const text = { open: '열림', locked: '잠김', unknown: '확인 중' }[s.door];
+  $('status').textContent = text;
+  $('status').className = 'status ' + s.door;
+  $('frame').classList.toggle('open', s.door === 'open');
+  $('pending').textContent = '';
+  $('link').textContent = s.link ? '아두이노 연결됨' : '아두이노 연결 끊김';
+  $('link').className = 'link' + (s.link ? '' : ' bad');
+}
+
+function addLog(l, top) {
+  const tr = document.createElement('tr');
+  for (const v of [l.ts, l.event, l.detail]) {
+    const td = document.createElement('td'); td.textContent = v; tr.appendChild(td);
+  }
+  top ? $('logs').prepend(tr) : $('logs').appendChild(tr);
+}
+
+async function cmd(what) {
+  $('pending').textContent = what === 'open' ? '열기 요청 보냄…' : '잠그기 요청 보냄…';
+  await api('POST', '/api/' + what);
+  setTimeout(() => { $('pending').textContent = ''; }, 3000);
+}
+
+function sim(what) { api('POST', '/api/sim/' + what); }
+
+// 실시간 보기: 보는 동안에만 영상을 받는다 (보는 동안은 사람이 없어도 카메라가 켜진다)
+let viewing = false;
+function toggleView() {
+  viewing = !viewing;
+  $('video').hidden = !viewing;
+  $('video').src = viewing ? '/video?' + Date.now() : '';
+  if (!viewing) $('video').removeAttribute('src');
+  $('viewbtn').textContent = viewing ? '보기 끝내기' : '실시간 보기';
+}
+
+async function refreshRecs() {
+  const rows = await api('GET', '/api/recs');
+  if (!Array.isArray(rows)) return;
+  $('recs').replaceChildren(...rows.map(r => {
+    const li = document.createElement('li');
+    const span = document.createElement('span'); span.textContent = `${r.ts} (${r.frames}장)`;
+    const b = document.createElement('button'); b.textContent = '보기';
+    b.onclick = () => { $('recview').hidden = false; $('recview').src = '/rec/' + r.id + '?' + Date.now(); };
+    li.append(span, b); return li;
+  }));
+}
+
+async function enroll() {
+  const name = $('name').value.trim();
+  const r = await api('POST', '/api/faces', { name });
+  $('enrollmsg').textContent = r.msg || '';
+  refreshFaces();
+}
+
+async function enrollPhoto() {
+  const file = $('photo').files[0];
+  if (!file) return;
+  const fd = new FormData();
+  fd.append('name', $('name').value.trim());
+  fd.append('photo', file);
+  const r = await (await fetch('/api/faces', { method: 'POST', body: fd })).json();
+  $('enrollmsg').textContent = r.msg || '';
+  $('photo').value = '';
+  refreshFaces();
+}
+
+async function removeFace(name) {
+  await api('DELETE', '/api/faces/' + encodeURIComponent(name));
+  refreshFaces();
+}
+
+async function refreshFaces() {
+  const r = await api('GET', '/api/faces');
+  if (!r.faces) return;
+  $('faces').replaceChildren(...Object.entries(r.faces).map(([name, n]) => {
+    const li = document.createElement('li');
+    const span = document.createElement('span'); span.textContent = `${name} (${n}장)`;
+    const b = document.createElement('button'); b.textContent = '삭제'; b.onclick = () => removeFace(name);
+    li.append(span, b); return li;
+  }));
+  $('camstate').textContent = r.cam_on ? '카메라 켜짐: ' + r.why : (r.why ? '카메라 켜는 중이거나 연결되지 않음 (' + r.why + ')' : '카메라 꺼짐');
+  if (!r.cam_on) $('seen').textContent = '';
+  else if (!r.seen.length) $('seen').textContent = '';
+  else $('seen').textContent = '화면: ' + r.seen.map(n => n || '미등록').join(', ');
+}
+
+const es = new EventSource('/events');
+es.onmessage = e => {
+  const m = JSON.parse(e.data);
+  if (m.kind === 'state') showState(m);
+  else if (m.kind === 'alert') toast(m.text, m.level);
+  else if (m.kind === 'log') addLog(m, true);
+  else if (m.kind === 'rec') refreshRecs();
+};
+
+api('GET', '/api/logs').then(rows => Array.isArray(rows) && rows.forEach(l => addLog(l, false)));
+refreshFaces();
+refreshRecs();
+setInterval(refreshFaces, 1000);
+</script>
+</body>
+</html>

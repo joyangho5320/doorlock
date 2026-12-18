@@ -1,0 +1,309 @@
+{
+  "version": 1,
+  "author": "doorlock",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "wokwi-arduino-uno",
+      "id": "uno",
+      "top": 200,
+      "left": 20,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-membrane-keypad",
+      "id": "keypad",
+      "top": -260,
+      "left": -330,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-servo",
+      "id": "servo",
+      "top": -180,
+      "left": 420,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "bz",
+      "top": -90,
+      "left": 300,
+      "attrs": {
+        "volume": "0.1"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledG",
+      "top": -60,
+      "left": 150,
+      "attrs": {
+        "color": "green",
+        "label": "열림"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledR",
+      "top": -60,
+      "left": 210,
+      "attrs": {
+        "color": "red",
+        "label": "잠김"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rG",
+      "top": 30,
+      "left": 140,
+      "rotate": 90,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rR",
+      "top": 30,
+      "left": 200,
+      "rotate": 90,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-pir-motion-sensor",
+      "id": "pir",
+      "top": 420,
+      "left": -200,
+      "attrs": {
+        "delayTime": "5",
+        "inhibitTime": "3"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn",
+      "top": 460,
+      "left": -40,
+      "attrs": {
+        "color": "blue",
+        "label": "안쪽 버튼"
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "reed",
+      "top": 460,
+      "left": 120,
+      "attrs": {
+        "label": "리드(왼쪽=닫힘)"
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "flame",
+      "top": 460,
+      "left": 250,
+      "attrs": {
+        "label": "불꽃(왼쪽=감지)",
+        "value": "1"
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "gap",
+      "top": 460,
+      "left": 380,
+      "attrs": {
+        "label": "문틈(왼쪽=감지)",
+        "value": "1"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "keypad:R1",
+      "uno:2",
+      "orange",
+      []
+    ],
+    [
+      "keypad:R2",
+      "uno:3",
+      "orange",
+      []
+    ],
+    [
+      "keypad:R3",
+      "uno:4",
+      "orange",
+      []
+    ],
+    [
+      "keypad:R4",
+      "uno:5",
+      "orange",
+      []
+    ],
+    [
+      "keypad:C1",
+      "uno:6",
+      "blue",
+      []
+    ],
+    [
+      "keypad:C2",
+      "uno:7",
+      "blue",
+      []
+    ],
+    [
+      "keypad:C3",
+      "uno:8",
+      "blue",
+      []
+    ],
+    [
+      "keypad:C4",
+      "uno:9",
+      "blue",
+      []
+    ],
+    [
+      "servo:PWM",
+      "uno:10",
+      "orange",
+      []
+    ],
+    [
+      "servo:V+",
+      "uno:5V",
+      "red",
+      []
+    ],
+    [
+      "servo:GND",
+      "uno:GND.2",
+      "black",
+      []
+    ],
+    [
+      "bz:2",
+      "uno:11",
+      "purple",
+      []
+    ],
+    [
+      "bz:1",
+      "uno:GND.1",
+      "black",
+      []
+    ],
+    [
+      "uno:12",
+      "rG:1",
+      "green",
+      []
+    ],
+    [
+      "rG:2",
+      "ledG:A",
+      "green",
+      []
+    ],
+    [
+      "ledG:C",
+      "uno:GND.1",
+      "black",
+      []
+    ],
+    [
+      "uno:13",
+      "rR:1",
+      "red",
+      []
+    ],
+    [
+      "rR:2",
+      "ledR:A",
+      "red",
+      []
+    ],
+    [
+      "ledR:C",
+      "uno:GND.1",
+      "black",
+      []
+    ],
+    [
+      "pir:VCC",
+      "uno:5V",
+      "red",
+      []
+    ],
+    [
+      "pir:GND",
+      "uno:GND.2",
+      "black",
+      []
+    ],
+    [
+      "pir:OUT",
+      "uno:A0",
+      "yellow",
+      []
+    ],
+    [
+      "btn:1.l",
+      "uno:A1",
+      "blue",
+      []
+    ],
+    [
+      "btn:2.l",
+      "uno:GND.3",
+      "black",
+      []
+    ],
+    [
+      "reed:2",
+      "uno:A2",
+      "white",
+      []
+    ],
+    [
+      "reed:1",
+      "uno:GND.3",
+      "black",
+      []
+    ],
+    [
+      "flame:2",
+      "uno:A3",
+      "orange",
+      []
+    ],
+    [
+      "flame:1",
+      "uno:GND.3",
+      "black",
+      []
+    ],
+    [
+      "gap:2",
+      "uno:A4",
+      "gray",
+      []
+    ],
+    [
+      "gap:1",
+      "uno:GND.3",
+      "black",
+      []
+    ]
+  ],
+  "dependencies": {}
+}

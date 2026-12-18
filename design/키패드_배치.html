@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>키패드 번호 배치</title><style>
+body{margin:0;background:#f1f2ee;color:#161a17;font-family:"Malgun Gothic",system-ui,sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:22px;margin:0 0 4px}.meta{color:#5f6a63;font-size:13px;margin-bottom:22px}
+.pad{display:grid;grid-template-columns:64px repeat(4,1fr);gap:10px;background:#1f7a3a;padding:18px;border-radius:10px}
+.cl,.rl{color:#fff;font-size:12px;text-align:center;align-self:center;line-height:1.4}
+.k{aspect-ratio:1;background:#111;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;border:4px solid #c9ced0}
+.k span{font-size:30px;font-weight:700;line-height:1}.k small{font-size:11px;margin-top:4px;color:#cfd6d2;min-height:14px}
+.k.fn{background:#0b4a8f}.k.un{background:#555;color:#bbb}
+table{border-collapse:collapse;width:100%;margin-top:14px;font-size:14px;background:#fbfcf9}
+th,td{border:1px solid #cdd4cc;padding:7px 10px;text-align:left}th{background:#e0e5de}
+h2{font-size:16px;margin:28px 0 6px}ul{font-size:14px;padding-left:20px;line-height:1.7}
+</style></head><body><div class="wrap">
+<h1>키패드 번호 배치</h1><div class="meta">근거: <code>doorlock.ino</code>의 <code>KEYS</code> 표 · 행 D2~D5, 열 D6~D9</div>
+<div class="pad"><div></div><div class="cl">열 1<br><b>D6</b></div><div class="cl">열 2<br><b>D7</b></div><div class="cl">열 3<br><b>D8</b></div><div class="cl">열 4<br><b>D9</b></div><div class="rl">행 1<br><b>D2</b></div><div class="k"><span>1</span><small></small></div><div class="k"><span>2</span><small></small></div><div class="k"><span>3</span><small></small></div><div class="k un"><span>A</span><small>미사용</small></div><div class="rl">행 2<br><b>D3</b></div><div class="k"><span>4</span><small></small></div><div class="k"><span>5</span><small></small></div><div class="k"><span>6</span><small></small></div><div class="k un"><span>B</span><small>미사용</small></div><div class="rl">행 3<br><b>D4</b></div><div class="k"><span>7</span><small></small></div><div class="k"><span>8</span><small></small></div><div class="k"><span>9</span><small></small></div><div class="k un"><span>C</span><small>미사용</small></div><div class="rl">행 4<br><b>D5</b></div><div class="k fn"><span>*</span><small>지움</small></div><div class="k"><span>0</span><small></small></div><div class="k fn"><span>#</span><small>확인</small></div><div class="k un"><span>D</span><small>미사용</small></div></div>
+<h2>누르는 방법</h2>
+<table><tr><th>하려는 것</th><th>누르는 순서</th></tr>
+<tr><td>문 열기 (시험용 비밀번호)</td><td><b>1 2 3 4 #</b></td></tr>
+<tr><td>잘못 눌렀을 때 지우기</td><td><b>*</b> 누르고 처음부터 다시</td></tr>
+<tr><td>틀린 번호 3번</td><td>키패드 30초 차단</td></tr></table>
+<h2>실물과 맞추는 방법</h2>
+<ul><li>이 그림은 행 1을 D2, 열 1을 D6에 꽂았을 때의 배치</li>
+<li>키트의 키패드는 버튼에 숫자가 인쇄되어 있지 않으므로, 왼쪽 위 버튼이 1이 되도록 방향을 잡음</li>
+<li>숫자가 그림과 다르게 읽히면 행 또는 열의 선 순서가 뒤집힌 것</li></ul>
+</div></body></html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>도어락 자동 검사</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: "Malgun Gothic", "Noto Sans CJK KR", sans-serif; background: #f3f4f6; color: #111827; margin: 0; color-scheme: only light; }
+  header { background: #fff; border-bottom: 1px solid #d1d5db; padding: 14px 24px; display: flex; align-items: center; gap: 24px; }
+  h1 { font-size: 20px; margin: 0; }
+  .prog { flex: 1; height: 12px; background: #e5e7eb; border-radius: 6px; overflow: hidden; display: flex; }
+  .prog i { display: block; height: 100%; } .prog .p { background: #15803d; } .prog .f { background: #dc2626; }
+  #sum { font-size: 16px; font-weight: 700; white-space: nowrap; }
+  main { display: grid; grid-template-columns: 560px minmax(0, 1fr); gap: 18px; padding: 18px 24px; align-items: start; }
+  section { background: #fff; border: 1px solid #d1d5db; border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+  h2 { font-size: 14px; margin: 0 0 10px; color: #4b5563; }
+  .door { display: flex; gap: 18px; align-items: center; }
+  .frame { width: 92px; height: 124px; border: 5px solid #6b7280; border-bottom-width: 3px; background: #dbeafe; perspective: 420px; flex: none; }
+  .leaf { width: 100%; height: 100%; background: #a16207; transform-origin: left; transition: transform .8s; position: relative; }
+  .leaf::after { content: ""; position: absolute; right: 9px; top: 54px; width: 9px; height: 9px; border-radius: 50%; background: #fde68a; }
+  .open .leaf { transform: rotateY(-68deg); }
+  #door-t { font-size: 30px; font-weight: 700; } .ok { color: #15803d; } .bad { color: #dc2626; } .dim { color: #6b7280; }
+  #last-open { font-size: 14px; color: #4b5563; margin-top: 4px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .box { border: 1px solid #d1d5db; border-radius: 8px; padding: 9px 11px; } .box.on { border-color: #15803d; background: #f0fdf4; } .box.warn { border-color: #dc2626; background: #fef2f2; }
+  .k { font-size: 12px; color: #6b7280; } .v { font-size: 16px; font-weight: 700; margin-top: 2px; word-break: keep-all; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; } td { padding: 4.5px 8px; border-bottom: 1px solid #e5e7eb; vertical-align: top; word-break: keep-all; }
+  td.i { width: 52px; font-weight: 700; } td.r { width: 60px; font-weight: 700; text-align: right; white-space: nowrap; } td.d { color: #4b5563; }
+  tr.now td { background: #fef9c3; } tr.grp td { font-weight: 700; background: #f3f4f6; }
+  .log td { padding: 4px 8px; } .log td:first-child { color: #6b7280; width: 74px; }
+</style>
+</head>
+<body>
+<header><h1>도어락 자동 검사</h1><div class="prog"><i class="p" id="bp"></i><i class="f" id="bf"></i></div><span id="sum">준비 중</span></header>
+<main>
+  <div>
+    <section><h2>문 상태 (아두이노가 보고한 값)</h2>
+      <div class="door"><div class="frame" id="frame"><div class="leaf"></div></div><div><div id="door-t" class="dim">확인 중</div><div id="last-open"></div></div></div></section>
+    <section><h2>검사 프로그램이 넣은 값</h2>
+      <div class="grid">
+        <div class="box" id="b-PIR"><div class="k">사람 감지 센서</div><div class="v"></div></div>
+        <div class="box" id="b-GAP"><div class="k">문틈 센서</div><div class="v"></div></div>
+        <div class="box" id="b-REED"><div class="k">리드 스위치(자석)</div><div class="v"></div></div>
+        <div class="box" id="b-BTN"><div class="k">안쪽 버튼</div><div class="v"></div></div>
+        <div class="box"><div class="k">키패드 입력</div><div class="v" id="keys">-</div></div>
+        <div class="box"><div class="k">마지막으로 넣은 값</div><div class="v" id="last">-</div></div>
+      </div></section>
+    <section><h2>장치 상태</h2>
+      <div class="grid"><div class="box" id="b-link"><div class="k">아두이노 통신</div><div class="v"></div></div>
+        <div class="box" id="b-cam"><div class="k">카메라</div><div class="v"></div></div>
+        <div class="box"><div class="k">카메라를 켠 이유</div><div class="v" id="why">-</div></div></div></section>
+    <section><h2>출입 기록 (최근)</h2><table class="log" id="logs"></table></section>
+  </div>
+  <section><h2>검사 항목</h2><table id="items"></table></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const TXT = { PIR: ['감지 없음', '사람 있음'], GAP: ['비어 있음', '물체 있음'], REED: ['자석 떨어짐', '자석 붙음'], BTN: ['안 눌림', '눌림'] };
+const LAST = { FACE: '등록된 얼굴', UNKNOWN: '미등록 얼굴', LOSE: '열기 명령 유실' };
+function box(id, text, cls) { $(id).className = 'box ' + cls; $(id).querySelector('.v').textContent = text; }
+async function poll() {
+  const m = await (await fetch('/api/testview')).json();
+  for (const k in TXT) box('b-' + k, TXT[k][m.in[k]], k === 'REED' ? (m.in[k] ? 'on' : 'warn') : k === 'GAP' ? (m.in[k] ? 'warn' : '') : m.in[k] ? 'on' : '');
+  const s = m.state, open = s.door === 'open';
+  $('frame').classList.toggle('open', open);
+  $('door-t').textContent = { open: '열림', locked: '잠김' }[s.door] || '확인 중'; $('door-t').className = open ? 'ok' : s.door === 'locked' ? 'bad' : 'dim';
+  const lo = m.logs.find(l => l.event === '문 열림'); $('last-open').textContent = lo ? '마지막 열림: ' + lo.detail : '';
+  box('b-link', s.link ? '연결됨' : '끊김', s.link ? 'on' : 'warn'); box('b-cam', s.cam ? '켜짐' : '꺼짐', s.cam ? 'on' : ''); $('why').textContent = s.why || '-';
+  $('keys').textContent = m.keys || '-';
+  const [a, b] = m.last.split(' '); $('last').textContent = !m.last ? '-' : LAST[a] || (a === 'KEY' ? '키 ' + b : a === 'CUT' ? '통신 끊김 ' + b + '초' : TXT[a] ? TXT[a][+b] : m.last);
+  $('logs').innerHTML = m.logs.map(l => `<tr><td>${esc(l.ts.slice(11))}</td><td>${esc(l.event)}</td><td class="d">${esc(l.detail)}</td></tr>`).join('');
+  const p = m.items.filter(i => i.pass === true).length, f = m.items.filter(i => i.pass === false).length, n = m.items.length || 1;
+  $('bp').style.width = 100 * p / n + '%'; $('bf').style.width = 100 * f / n + '%';
+  $('sum').textContent = m.items.length ? (m.done ? '검사 끝 · ' : `검사 중 ${p + f}/${n} · `) + `통과 ${p} · 실패 ${f}` : '준비 중';
+  let g = '';
+  $('items').innerHTML = m.items.map(i => {
+    const h = i.id[0] !== g ? `<tr class="grp"><td colspan="4">${(g = i.id[0]) === 'H' ? '기능별 검사' : '복합 상황 검사'}</td></tr>` : '';
+    const now = i.id === m.now;
+    return h + `<tr class="${now ? 'now' : ''}"><td class="i">${i.id}</td><td>${esc(i.name)}</td><td class="d">${esc(i.result)}</td><td class="r ${i.pass ? 'ok' : i.pass === false ? 'bad' : 'dim'}">${i.pass ? '통과' : i.pass === false ? '실패' : now ? '검사 중' : '대기'}</td></tr>`;
+  }).join('');
+}
+poll(); setInterval(() => poll().catch(() => {}), 300);
+</script>
+</body>
+</html>

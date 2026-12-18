@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+node_modules/
+build/
+server/data/
+server/models/
+server.log
+server.pid

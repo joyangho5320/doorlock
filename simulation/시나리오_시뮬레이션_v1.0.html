@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>원격 도어락 시나리오 시뮬레이션 v1.0</title>
+<style>
+:root{--bg:#EEF0EC;--panel:#FBFCF9;--ink:#161A17;--ink2:#3C453F;--dim:#6A746D;--line:#CCD3CB;--hair:#E2E7E0;
+  --ar:#1F4E8C;--rp:#2F6B2A;--web:#6B3FA0;--site:#6B5A50;--ok:#2F6B2A;--bad:#B3261E;--warn:#B06000;--usb:#B0491C}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.5 Pretendard,"Malgun Gothic","Noto Sans KR",system-ui,sans-serif;word-break:keep-all;font-variant-numeric:tabular-nums}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;padding:10px 18px;border-bottom:2px solid var(--ink);background:var(--panel)}
+h1{margin:0;font-size:19px}
+header .meta{color:var(--dim);font-size:12.5px}
+header .clock{margin-left:auto;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.player{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 18px;background:#161A17;color:#fff}
+.player select{font:inherit;padding:4px 6px;border-radius:4px;border:0;max-width:440px}
+.player button{background:#2a302c;color:#fff;border-color:#4a534d}
+.player button.pri{background:#E38150;border-color:#E38150;color:#161A17;font-weight:700}
+.player .info{flex:1 1 420px;font-size:12.5px;color:#D5DCD6;min-width:0}
+.player .info b{color:#fff;margin-right:4px}
+.player .sum{font-size:12.5px;color:#D5DCD6;white-space:nowrap}
+.stage{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,.8fr);gap:12px;padding:12px 18px;height:calc(100vh - 100px);min-height:640px}
+.stage > div{min-height:0;display:flex;flex-direction:column;gap:12px;overflow:auto}
+@media (max-width:1250px){.stage{grid-template-columns:1fr 1fr;height:auto}.stage > div{overflow:visible}.c3{grid-column:1 / -1}#seq{height:340px;flex:none !important}}
+@media (max-width:820px){.stage{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.card.fill{flex:1;min-height:0;display:flex;flex-direction:column}
+h2{margin:0 0 8px;font-size:13px;color:var(--ink2);letter-spacing:.02em;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+h2 small{font-weight:400;color:var(--dim);font-size:12px}
+button{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:4px;padding:4px 10px;cursor:pointer}
+button:hover{border-color:var(--ink2)}
+button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.danger.on{background:var(--bad);border-color:var(--bad)}
+button.pri{background:var(--ar);color:#fff;border-color:var(--ar)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.row .lab{color:var(--dim);font-size:12px;min-width:56px}
+svg.plan{display:block;width:100%;height:auto;max-height:52vh;background:#FFFFF6;border:1px solid var(--line);border-radius:4px;touch-action:none;user-select:none}
+.plan text{font-family:inherit}
+.zone-t{font-size:12px;font-weight:700;fill:#8A7F74;letter-spacing:.06em}
+.dev{font-size:11px;fill:#39423C}
+.cone{fill:#1F4E8C;fill-opacity:.06;stroke:#1F4E8C;stroke-opacity:.35;stroke-dasharray:4 4}
+.cone.on{fill-opacity:.2;stroke-opacity:.9}
+.cone.cam{fill:#2F6B2A;stroke:#2F6B2A}
+.tok{cursor:grab}.tok:active{cursor:grabbing}
+.tok circle{stroke-width:2}
+.tok text{font-size:11px;font-weight:700;text-anchor:middle}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px;margin:0}
+.kv dt{color:var(--dim)}.kv dd{margin:0;font-weight:600}
+.led{display:inline-block;width:13px;height:13px;border-radius:50%;border:1px solid #9aa;background:#e3e6e3;vertical-align:-2px;margin-right:4px}
+.led.r.on{background:#E5484D;border-color:#B3261E;box-shadow:0 0 6px #E5484D}
+.led.g.on{background:#3DB86B;border-color:#2F6B2A;box-shadow:0 0 6px #3DB86B}
+.buz{display:inline-block;padding:0 7px;border:1px solid var(--line);border-radius:3px;font-size:12px;color:var(--dim)}
+.buz.on{background:var(--warn);color:#fff;border-color:var(--warn)}
+.phone{border:2px solid var(--ink);border-radius:14px;padding:10px;background:#fff}
+.phone .down{padding:26px 6px;text-align:center;color:var(--bad);font-weight:700}
+.doorpic{display:flex;gap:14px;align-items:center}
+.frame{width:54px;height:84px;border:3px solid #5b4636;background:#1d2430;perspective:300px;flex:none}
+.leaf{width:100%;height:100%;background:#B4703A;transform-origin:left center;transition:transform .6s}
+.frame.open .leaf{transform:rotateY(-70deg)}
+.frame.unknown .leaf{background:#aaa}
+.st{font-size:17px;font-weight:700}
+.alerts div,.logs div{font-size:12.5px;padding:2px 0;border-bottom:1px solid var(--hair)}
+.alerts .bad{color:var(--bad)}.alerts .warn{color:var(--warn)}.alerts .ok{color:var(--ok)}
+.logs .t,.alerts .t{font-family:ui-monospace,Consolas,monospace;color:var(--dim);margin-right:6px;font-size:11.5px}
+.seqhead,.seqrow{display:grid;grid-template-columns:52px repeat(4,1fr);align-items:center}
+.seqhead{font-size:12px;font-weight:700;text-align:center;border-bottom:1px solid var(--line);padding-bottom:4px}
+.seqhead span:nth-child(2){color:var(--site)}.seqhead span:nth-child(3){color:var(--ar)}.seqhead span:nth-child(4){color:var(--rp)}.seqhead span:nth-child(5){color:var(--web)}
+#seq{flex:1;min-height:0;overflow-y:auto;background:
+  linear-gradient(90deg,transparent calc(52px + (100% - 52px)*.125 - .5px),var(--hair) 0,var(--hair) calc(52px + (100% - 52px)*.125 + .5px),transparent 0),
+  linear-gradient(90deg,transparent calc(52px + (100% - 52px)*.375 - .5px),var(--hair) 0,var(--hair) calc(52px + (100% - 52px)*.375 + .5px),transparent 0),
+  linear-gradient(90deg,transparent calc(52px + (100% - 52px)*.625 - .5px),var(--hair) 0,var(--hair) calc(52px + (100% - 52px)*.625 + .5px),transparent 0),
+  linear-gradient(90deg,transparent calc(52px + (100% - 52px)*.875 - .5px),var(--hair) 0,var(--hair) calc(52px + (100% - 52px)*.875 + .5px),transparent 0)}
+.seqrow{min-height:26px}
+.seqrow .t{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--dim)}
+.msg{position:relative;margin:0 12.5%;text-align:center;font-size:12px;font-weight:600;padding-bottom:3px;border-bottom:2px solid currentColor}
+.msg::after{content:"";position:absolute;bottom:-5px;border:4px solid transparent}
+.msg.r::after{right:-2px;border-left-color:currentColor;border-right:0}
+.msg.l::after{left:-2px;border-right-color:currentColor;border-left:0}
+.msg.self{margin:0 4%;border-bottom:0;font-weight:500;color:var(--ink2)}
+.msg.self::after{display:none}
+.msg.usb{color:var(--usb)}.msg.site{color:var(--site)}.msg.web{color:var(--web)}.msg.rp{color:var(--rp)}
+.msg.lost{color:var(--bad);border-bottom-style:dashed}
+.sep{grid-column:1 / -1;text-align:center;font-size:11.5px;color:var(--dim);border-top:1px dashed var(--line);margin-top:4px;padding-top:2px}
+.badge{font-size:11px;font-weight:700;border:1px solid;border-radius:3px;padding:0 6px;white-space:nowrap}
+.badge.ok{color:var(--ok);background:#fff}.badge.bad{color:#fff;background:var(--bad);border-color:var(--bad)}.badge.none{color:var(--dim);font-weight:500;background:#fff}
+.verify{padding:0 18px 50px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--panel);font-size:13px}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:#F1F4EE;font-size:12px;color:var(--ink2);white-space:nowrap}
+td.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:nowrap}
+tbody tr{cursor:pointer}tbody tr:hover{background:#F6F8F3}
+tbody tr.sel{background:#FFF6E8}tbody tr.run{outline:2px solid var(--ar);outline-offset:-2px}
+.note{font-size:12px;color:var(--dim);margin:6px 0 0}
+
+/* v0.4: 현장 그림(정면) + 시퀀스 2열, 오른쪽 상태 창 숨김 */
+.stage{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)} .c3{display:none !important}
+.scene{position:relative;overflow:hidden;border-radius:14px;background:#e9dcd2;margin-bottom:8px}
+.scene svg{display:block;width:100%;max-height:52vh;touch-action:none}
+.scene .tag{position:absolute;left:12px;top:12px;background:#211e3cdf;color:#fff;padding:5px 12px;border-radius:30px;font-size:12.5px}
+.scene .tag.r{left:auto;right:12px}
+.scene .tag:before{content:"";display:inline-block;width:8px;height:8px;background:#aaa7c9;border-radius:50%;margin-right:7px}
+.scene .tag.on:before{background:#59efbd} .scene .tag.warn:before{background:#ffb02e} .scene .tag.bad:before{background:#ff5a4d}
+.zone{fill:#42edcb;fill-opacity:.13;stroke:#007d73;stroke-dasharray:7 6;stroke-width:2;pointer-events:none}
+.zone.on{fill-opacity:.36} .zone.cam{fill:#7d6bff;stroke:#4331bb;fill-opacity:.12} .zone.cam.on{fill-opacity:.34}
+.tok{cursor:grab} #gWaves{opacity:0} .active #gWaves{animation:wave 1.5s infinite}
+@keyframes wave{0%,100%{opacity:.25}55%{opacity:1}}
+#gFlames{animation:flicker .6s ease-in-out infinite alternate;transform-origin:258px 310px} @keyframes flicker{to{transform:scaleY(.86)}}
+#result{padding:9px 13px;background:#EEF1ED;border-radius:10px;margin-bottom:6px;font-size:13px;line-height:1.5}
+#result b{margin-right:4px} #result .al{color:#8A3B12}
+
+/* 폰 화면 (Doorbell-v3 모형). 시뮬레이션의 웹 상태를 그대로 보여 줌 */
+.stage{grid-template-columns:minmax(0,1.3fr) minmax(0,.85fr) 348px} .c4{align-items:center}
+@media (max-width:1250px){.c4{grid-column:1 / -1}}
+#mobile{position:relative;border:9px solid #171722;box-shadow:0 0 0 2px #858493,0 18px 40px #26205630;border-radius:47px;background:#f7f7fc;overflow:hidden;height:684px;width:348px;flex:none;padding:0 17px;color:#21203a;font:15px/1.5 "Segoe UI","Malgun Gothic",sans-serif;letter-spacing:-.4px}
+#mobile button{cursor:pointer;color:inherit;font:inherit;font-weight:700;border:0;border-radius:17px;background:#fff;padding:15px}
+#mobile .mrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#mobile small{color:#696785;font-size:13px} #mobile h2{margin:0;font-size:23px;border:0;padding:0;display:block} #mobile h3{font-size:16px;margin:18px 0 8px;color:inherit}
+#mobile .mtop{font:bold 13px Arial;padding:15px 8px 20px}
+#mobile .mtop:after{content:'';position:absolute;left:50%;top:13px;transform:translateX(-50%);height:24px;width:90px;background:#14141b;border-radius:16px}
+#mobile:after{content:'';position:absolute;bottom:7px;left:33%;width:34%;height:4px;background:#161522;border-radius:6px}
+#mobile .icon{display:inline-block;vertical-align:middle;width:22px;height:22px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+#mobile .compact{padding:10px;border-radius:14px}
+#mobile .hero{background:linear-gradient(145deg,#7764ff,#4331bb);margin:19px 0 12px;padding:19px;border-radius:26px;text-align:center;color:#fff}
+#mobile .hero.fire{background:linear-gradient(145deg,#eb583f,#ae1630)} #mobile .hero.off{background:linear-gradient(145deg,#8a8a99,#55556a)}
+#mobile .hero .icon{width:47px;height:47px} #mobile .orb{padding:19px;margin:11px auto;width:86px;border-radius:50%;background:#ffffff24;box-shadow:0 0 0 10px #ffffff0c,0 0 0 23px #ffffff09}
+#mobile .hero button{margin-top:15px;width:100%;color:#4c38ca;padding:11px}
+#mobile .tile{width:100%;padding:16px;text-align:left} #mobile .tile .icon{color:#6149e8;margin-right:8px}
+#mobile .events{overflow:auto;font-size:13.5px} #mobile .events > div{padding:7px 0;border-bottom:1px solid #e8e6f2}
+#mobile nav{position:absolute;bottom:0;left:0;width:100%;background:#fff;padding:4px 18px 17px;height:auto;border:0;overflow:visible}
+#mobile nav button{font-size:12px;padding:6px 12px;color:#88869e;background:none} #mobile nav svg{display:block;margin:0 auto 3px} #mobile nav .sel{color:#5940e7} #mobile nav .icon{display:block !important;margin:0 auto 3px} #mobile h2{color:#21203a} #mobile .hero h2{color:#fff;margin-top:6px}
+#mobile .pop{position:absolute;top:48px;left:9px;width:calc(100% - 18px);box-shadow:0 10px 32px #19134245;background:#fffffff7;text-align:left;z-index:5;font-size:14px;animation:slide .38s ease-out}
+#mobile .pop b{color:#604bea} #mobile .pop span{display:block;margin-top:5px;font-weight:600}
+@keyframes slide{from{transform:translateY(-110%)}}
+#mobile .feed{position:relative;border-radius:22px;overflow:hidden;margin:17px 0;background:#d9d9eb} #mobile .feed svg{display:block;width:100%;max-height:310px}
+#mobile .feed small{position:absolute;top:12px;left:12px;border-radius:8px;background:#141429ac;color:#fff;padding:4px 9px}
+#mobile .feed time{position:absolute;bottom:10px;right:12px;color:#fff;font:13px monospace;background:#2226;padding:4px}
+#mobile .feed .dark{position:absolute;inset:0;background:#14141fe8;color:#c9c8dc;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700}
+#mobile .primary{background:#604bea;color:#fff;width:100%;margin-top:6px} #mobile .down{margin-top:150px;text-align:center;font-weight:700;color:#66637e}
+</style>
+</head>
+<body>
+<header>
+  <h1>원격 도어락 시나리오 시뮬레이션</h1>
+  <span class="meta">v1.0 · 2026-12-14 · v0.9에 E-13(닫히는 중 문틈 센서가 물체를 감지하면 다시 열림) 추가 · v0.8에 기능 결정 E-04~E-11 반영: 카메라는 사람이 감지되는 동안·얼굴이 보이는 동안·폰에서 보는 동안·키패드를 누를 때 켜짐, 키패드 입력 녹화, 사람 감지는 시각만 기록, 아두이노가 출입 기록을 항상 보관 · 문 닫힘·비밀번호·알림 규칙은 v0.8 그대로</span>
+  <span class="clock">시뮬레이션 시각 <b id="clock">00:00.0</b> · 배속
+    <button id="sp1" class="on" onclick="setSpeed(1)">×1</button><button id="sp4" onclick="setSpeed(4)">×4</button>
+    <button onclick="resetAll()">초기화</button></span>
+</header>
+<div class="player">
+  <button onclick="pick(sel - 1)">◀</button>
+  <select id="pPick" onchange="pick(+this.value)"></select>
+  <button onclick="pick(sel + 1)">▶</button>
+  <button class="pri" id="pRun" onclick="runTest(sel)">▶ 실행</button>
+  <button onclick="runAll()">전체 실행</button>
+  <span class="info" id="pInfo"></span>
+  <span class="sum" id="sum"></span>
+</div>
+
+<div class="stage">
+  <div class="c1">
+    <div class="card">
+      <h2>현장 <small>복도에서 본 현관 · 사람을 끌어서 옮김</small></h2>
+      <div class="scene" id="scene"><svg id="plan" viewBox="-230 0 1020 556"></svg><div class="tag" id="pirTag"></div><div class="tag r" id="doorTag"></div></div>
+      <div id="result"></div>
+      <div class="row"><span class="lab">사람</span>
+        <button id="bVisA" onclick="act.visit('A')">등록된 사람 A 등장</button><button id="bVisB" onclick="act.visit('B')">미등록 방문자 B 등장</button>
+        <button id="bPass" onclick="act.passBy(2.66)">이웃 지나가기 (문에서 2.7 m)</button><button id="bPass1" onclick="act.passBy(1)">이웃 지나가기 (1 m)</button>
+        <button onclick="act.atKeypad()">B가 키패드 앞에 서기</button>
+        <button id="bPhoto" onclick="act.photo()">B가 A의 사진 들기</button></div>
+      
+      <div class="row"><span class="lab">얼굴</span>
+        <button id="bFaway" onclick="act.face('A','away')">A 카메라 안 봄</button><button id="bFmask" onclick="act.face('A','mask')">A 마스크</button>
+        <button id="bFmiss" onclick="act.face('A','miss')">A 가끔 흐림</button><button id="bFalike" onclick="act.face('B','alike')">B 닮은 사람</button>
+        <button id="bT30" onclick="act.setThr(0.30)">기준 0.30</button><button id="bT36" onclick="act.setThr(0.363)">기준 0.363</button><button id="bT45" onclick="act.setThr(0.45)">기준 0.45</button></div>
+      <div class="row"><span class="lab">문 바깥</span>
+        <button onclick="act.keyOK()">키패드: 맞는 비밀번호</button><button onclick="act.keyFail()">키패드: 틀린 비밀번호</button>
+        <button id="bForce" onclick="act.toggle('forced')">문 손으로 열기</button>
+        <button id="bDark" onclick="act.toggle('dark')">복도 조명 끄기</button></div>
+      <div class="row"><span class="lab">문 안쪽</span>
+        <button onclick="act.btnIn()">안쪽 열림 버튼</button>
+        <button id="bFire" class="danger" onclick="act.toggle('fire')">불꽃 감지</button>
+        <button id="bObs" onclick="act.toggle('obstacle')">문틈 장애물</button></div>
+      <div class="row"><span class="lab">고장 내기</span>
+        <button id="bRpi" onclick="act.setRpi(!rpi.on)">라즈베리파이 전원</button>
+        <button id="bUsb" onclick="act.toggle('usb')">USB 케이블</button>
+        <button id="bNet" onclick="act.toggle('net')">인터넷</button>
+        <button onclick="act.park()">사람 모두 퇴장</button></div>
+      <div class="row"><span class="lab">센서 설정</span>
+        <button id="bR3" onclick="act.setRange(3)">감지 거리 3 m</button><button id="bR7" onclick="act.setRange(7)">감지 거리 7 m</button>
+        <button onclick="act.powerCycle()">아두이노 전원 껐다 켜기</button></div>
+      <div class="row"><span class="lab">센서 위치</span>
+        <button id="bPright" onclick="act.setPir({pos:'right'})">문 오른쪽 벽</button><button id="bPtop" onclick="act.setPir({pos:'top'})">문 위 가운데</button><button id="bPleft" onclick="act.setPir({pos:'left'})">문 왼쪽 벽</button>
+        <button id="bH60" onclick="act.setPir({half:60})">감지 각도 120°</button><button id="bH25" onclick="act.setPir({half:25})">차광 커버 50°</button></div>
+      <p class="note">사람 감지 센서: HC-SR501 데이터시트 값 (120° 이내, 3~7 m 조절, 출력 유지 최소 약 5초, 이후 약 3초 감지 차단, 전원 투입 후 약 1분 초기화). 얼굴 유사도(본인 0.60, 마스크 0.33, 닮은 사람 0.38, 타인 0.15)는 가정값. 카메라는 사람이 감지되는 동안, 얼굴이 보이는 동안(끊긴 뒤 3초까지), 폰에서 보는 동안, 키패드 입력 뒤 5초 동안 켜짐 (3초·5초와 카메라 범위는 가정값). 그림 축척: 가로 1 m = 140, 바닥 깊이 1 m = 66 (복도 통행 경로는 문에서 약 2.7 m). 센서의 아래 방향 기울기는 이 그림(바닥 평면 판정)에 없음.</p>
+    </div>
+  </div>
+  <div class="c2">
+    <div class="card fill">
+      <h2>실시간 시퀀스 <small>누가 누구에게 무엇을 보냈는지 · 빨간 점선은 전달 안 됨</small></h2>
+      <div class="seqhead"><span></span><span>현장</span><span>아두이노</span><span>라즈베리파이</span><span>웹</span></div>
+      <div id="seq"></div>
+    </div>
+  </div>
+  <div class="c3">
+    <div class="card">
+      <h2>아두이노 <small id="arMode"></small></h2>
+      <dl class="kv">
+        <dt>문 상태</dt><dd id="arState"></dd>
+        <dt>표시</dt><dd><span class="led g" id="ledG"></span>초록 <span class="led r" id="ledR" style="margin-left:8px"></span>빨강 <span class="buz" id="buz" style="margin-left:8px">부저</span></dd>
+        <dt>실제 문</dt><dd id="arDoor"></dd>
+        <dt>리드 스위치</dt><dd id="arReed"></dd>
+        <dt>키패드</dt><dd id="arKey"></dd>
+        <dt>보관 기록</dt><dd id="arBuf"></dd>
+        <dt>사람 감지 센서</dt><dd id="arPir"></dd>
+      </dl>
+    </div>
+    <div class="card">
+      <h2>라즈베리파이 <small id="rpMode"></small></h2>
+      <dl class="kv">
+        <dt>아두이노 연결</dt><dd id="rpLink"></dd>
+        <dt>카메라</dt><dd id="rpCam"></dd>
+        <dt>사람 감지</dt><dd id="rpPir"></dd>
+      </dl>
+    </div>
+    <div class="card">
+      <h2>웹 화면 <small>집 밖의 사용자 폰</small></h2>
+      <div class="phone" id="web"></div>
+    </div>
+  </div>
+  <div class="c4"><div id="mobile"><div class="mrow mtop"><span id="phClock"></span><span>▴▴　 ▰</span></div><div id="phBody"></div>
+    <nav class="mrow" id="phTabs"></nav></div></div>
+</div>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="4"/><path d="M7 10V7a5 5 0 0110 0v3M12 15v3"/></symbol>
+<symbol id="i-free" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="4"/><path d="M7 10V7a5 5 0 0110 0M12 15v3"/></symbol>
+<symbol id="i-cam" viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="M16 10l6-4v12l-6-4"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M5 10a7 7 0 0114 0q0 5 2 7H3q2-2 2-7M10 21h4"/></symbol>
+<symbol id="i-house" viewBox="0 0 24 24"><path d="M3 10l9-8 9 8v11h-7v-7h-4v7H3Z"/></symbol></defs></svg>
+<div class="verify">
+  <div class="card">
+    <h2>검증표 <small>줄을 누르면 위 재생 바에 올라감 · 대상 요구는 설계서 2절의 번호</small></h2>
+    <div class="tw"><table><thead><tr><th>번호</th><th>구분</th><th>대상 요구</th><th>시나리오</th><th>기대</th><th>결과</th><th>판정</th><th></th></tr></thead><tbody id="vbody"></tbody></table></div>
+  </div>
+</div>
+
+<script>
+/* ───────── 설정 (설계서 v0.3의 값) ───────── */
+const CFG = { moveMs:1000, holdMs:5000, blockMs:30000, failMax:3, aloneMs:10000, bufMax:10,
+  pingMs:2000, linkTimeout:6000, faceInt:400, faceStreak:3, unknownMs:3000, unknownCool:10000,
+  reopenCool:15000,
+  camGraceMs:3000, keyRecMs:5000, faceThr:0.363, pirHoldMs:5000, pirBlockMs:3000, pirInitMs:60000, pirHalf:60 };   // HC-SR501 데이터시트
+const PXM = 50;   // 평면도 축척: 1 m = 50 px
+/* 평면도 좌표 (px). 벽 y=260, 위쪽이 문 바깥(복도), 아래쪽이 실내. 범위는 1차 가정값 */
+const GEO = { wallY:260, doorX1:355, doorX2:400,
+  pir:{x:330,y:252,half:CFG.pirHalf,range:7 * PXM}, cam:{x:378,y:252,half:30,range:200},
+  keypad:{x:425,y:246}, btn:{x:425,y:282}, flame:{x:200,y:290}, rpi:{x:520,y:320}, ard:{x:620,y:320} };
+const POS = { keypad:[360,240], front:[378,170], side:[300,190], doorway:[378,262], passL:[120,127], passR:[640,127], parkA:[40,345], parkB:[95,345] };
+const $ = id => document.getElementById(id);
+
+/* ───────── 상태 ───────── */
+let now = 0, speed = 1, seqRows = [], waiters = [], runTok = 0;
+let env, ar, rpi, people;
+function fresh(){
+  env = { fire:false, obstacle:false, forced:false, usb:true, net:true, dark:false };
+  people = { A:{name:'A', reg:true, x:POS.parkA[0], y:POS.parkA[1]}, B:{name:'B', reg:false, x:POS.parkB[0], y:POS.parkB[1]} };
+  for (const p of Object.values(people)){ p.lx = p.x; p.ly = p.y; }
+  ar = { state:'LOCKED', angle:0, closeAt:0, fails:0, blockedUntil:0, lastPing:0, alone:false, buf:[], seq:0, pir:false,
+         denyUntil:0, forcedSent:false, forcedBuzzUntil:0, fireOpenSent:false,
+         pirReadyAt:-1, pirFalseAt:0, pirHighUntil:0, pirBlockUntil:0, pirEvt:0 };
+  rpi = { on:true, lastPong:-1e9, lastPingAt:-1e9, link:false, door:'unknown', cause:'', pending:false, logs:[], alerts:[],
+          lastOpenBy:{}, streak:0, lastFace:0, unknownSince:0, unknownCoolUntil:0, seen:[], camUntil:0, camWas:false, pirOn:false, viewing:false, rec:null, recs:[], lastSeq:0 };
+  now = 0; seqRows = []; arEmit('문 닫힘');   // 기동 시 닫고 잠김으로 시작
+}
+
+/* ───────── 도우미 ───────── */
+const fmt = t => { const s = t/1000; return String(Math.floor(s/60)).padStart(2,'0') + ':' + (s%60).toFixed(1).padStart(4,'0'); };
+const outside = p => p.y < GEO.wallY - 2;
+function inCone(p, c){ if (!outside(p)) return false; const dx = p.x - c.x, dy = c.y - p.y, d = Math.hypot(dx, dy);
+  return d <= c.range && Math.abs(Math.atan2(dx, dy)) * 180 / Math.PI <= c.half; }
+const inPir = p => inCone(p, GEO.pir), inCam = p => inCone(p, GEO.cam);
+const linkPhys = () => env.usb && rpi.on;
+const reedClosed = () => ar.angle < 0.03;
+const inGap = () => env.obstacle || Object.values(people).some(p => Math.abs(p.y - GEO.wallY) <= 6 && p.x >= GEO.doorX1 && p.x <= GEO.doorX2);   // E-13: 문틈 근접 센서(TCRT5000). 문틈의 물체·사람을 본다고 가정 (감지 거리 0.2~15 mm, 설치 위치는 실물 확인)
+const LANE = { site:0, ar:1, rp:2, web:3 };
+function seq(from, to, text, cls=''){ seqRows.push({t:now, a:LANE[from], b:LANE[to], text, cls}); if (seqRows.length > 400) seqRows.shift(); seqDirty = true; }
+function sep(text){ seqRows.push({t:now, sep:text}); seqDirty = true; }
+let seqDirty = true;
+
+/* ───────── 아두이노 (설계서 4.1 · 4.3 · 4.4 · 4.5절) ───────── */
+function arEmit(line){
+  const up = linkPhys();
+  seq('ar', 'rp', line + (up ? '' : ' (전달 안 됨)'), up ? 'usb' : 'usb lost');
+  let n = 0;
+  if (!/^EVT (PIR|KEY)/.test(line)){ n = ++ar.seq; ar.buf.push({t:now, line, n}); if (ar.buf.length > CFG.bufMax) ar.buf.shift(); }  // E-11: 번호를 붙여 항상 보관
+  if (up) rpiOnLine(line, n);
+}
+function arReqOpen(){
+  if (ar.state === 'LOCKED' || ar.state === 'CLOSING') ar.state = 'OPENING';       // 닫히는 중이면 방향 반전
+  else if (ar.state === 'OPEN'){ ar.closeAt = now + CFG.holdMs; arEmit('EVT EXTEND'); }
+}
+function arCmd(line){
+  if (line === 'PING'){ ar.lastPing = now;
+    ar.alone = false;
+    if (linkPhys()) rpi.lastPong = now; return; }
+  let m;
+  if ((m = line.match(/^SYNC (\d+)$/))){ const miss = ar.buf.filter(e => e.n > +m[1]);                         // E-11: 서버가 받지 못한 기록만 다시 보냄
+    miss.forEach(e => { seq('ar', 'rp', `LOG ${Math.round((now - e.t)/1000)} ${e.line}`, 'usb'); if (linkPhys()) rpiOnLine(`LOG ${Math.round((now - e.t)/1000)} ${e.line}`, e.n); }); return; }
+  if (/^OPEN (WEB|FACE)$/.test(line)) arReqOpen();
+  else if (line === 'LOCK'){ if (ar.state === 'OPEN') ar.state = 'CLOSING'; else arEmit('EVT REFUSED LOCK'); }
+  else if (line === 'DENY') ar.denyUntil = now + 1500;
+}
+function arKey(ok){
+  seq('site', 'ar', ok ? '키패드: 맞는 비밀번호' : '키패드: 틀린 비밀번호', 'site');
+  arEmit('EVT KEY');                                                              // E-07: 키가 눌리면 결과와 관계없이 알림
+  if (now < ar.blockedUntil){ seq('ar', 'ar', '입력 차단 중 — 무시', 'self'); return; }
+  if (ar.state === 'FIRE'){ if (ok && !env.fire){ ar.state = 'CLOSING'; seq('ar', 'ar', '비상 열림 해제', 'self'); } return; }
+  if (ok){ ar.fails = 0; arEmit('EVT OK KEYPAD'); arReqOpen(); }
+  else { ar.fails++; arEmit('EVT FAIL KEYPAD'); if (ar.fails >= CFG.failMax){ ar.fails = 0; ar.blockedUntil = now + CFG.blockMs; arEmit('EVT BLOCK'); } }
+}
+function arButton(){ seq('site', 'ar', '안쪽 열림 버튼', 'site'); if (ar.state === 'FIRE') return; arEmit('EVT OK BUTTON'); arReqOpen(); }
+function arTick(dt){
+  let motion = false, fake = false;                                              // PIR 은 움직임만 감지 (데이터시트)
+  for (const p of Object.values(people)){ if (Math.hypot(p.x - p.lx, p.y - p.ly) > 1 && inPir(p)) motion = true; p.lx = p.x; p.ly = p.y; }
+  if (now < ar.pirReadyAt){ motion = false; if (ar.pirFalseAt && now >= ar.pirFalseAt){ ar.pirFalseAt = 0; motion = fake = true; } }   // 초기화 약 1분: 감지 불가, 오감지 발생
+  if (ar.pir && now >= ar.pirHighUntil) ar.pirBlockUntil = now + CFG.pirBlockMs;   // 출력이 내려간 뒤 약 3초 감지 차단
+  if (motion && now >= ar.pirBlockUntil) ar.pirHighUntil = now + CFG.pirHoldMs;    // 반복 트리거: 움직임마다 유지 시간 갱신
+  const high = now < ar.pirHighUntil;
+  if (high && !ar.pir){ ar.pirEvt++; seq('site', 'ar', fake ? '사람 감지 센서: 감지 (초기화 중 오감지)' : '사람 감지 센서: 감지', 'site'); arEmit('EVT PIR'); }
+  if (!high && ar.pir) arEmit('EVT PIR OFF');                                     // E-04: 감지가 끝난 것도 알림
+  ar.pir = high;
+  if (env.fire && ar.state !== 'FIRE'){ ar.fireOpenSent = ar.state === 'OPEN'; ar.state = 'FIRE'; seq('site', 'ar', '불꽃 센서: 감지', 'site'); arEmit('EVT FIRE'); }
+  const target = (ar.state === 'OPENING' || ar.state === 'OPEN' || ar.state === 'FIRE') ? 1 : 0, step = dt / CFG.moveMs;
+  if (ar.angle < target) ar.angle = Math.min(1, ar.angle + step);
+  else if (ar.angle > target) ar.angle = Math.max(env.obstacle ? 0.3 : 0, ar.angle - step);
+  if (env.forced) ar.angle = Math.max(ar.angle, 0.4);
+  if (ar.state === 'OPENING' && ar.angle >= 1){ ar.state = 'OPEN'; ar.closeAt = now + CFG.holdMs; arEmit('문 열림'); }
+  else if (ar.state === 'FIRE' && ar.angle >= 1 && !ar.fireOpenSent){ ar.fireOpenSent = true; arEmit('문 열림'); }
+  else if (ar.state === 'OPEN' && now >= ar.closeAt) ar.state = 'CLOSING';
+  else if (ar.state === 'CLOSING' && inGap()){ ar.state = 'OPENING'; seq('site', 'ar', '문틈 센서: 물체 감지', 'site'); arEmit('EVT GAP'); }   // E-13: 닫히는 중 감지 → 다시 열림
+  else if (ar.state === 'CLOSING' && reedClosed()){ ar.state = 'LOCKED'; arEmit('문 닫힘'); }   // 리드 스위치 확인 후 보고
+  if (ar.state === 'LOCKED'){
+    if (!reedClosed() && !ar.forcedSent){ ar.forcedSent = true; ar.forcedBuzzUntil = now + 3000; seq('site', 'ar', '리드 스위치: 열림', 'site'); arEmit('EVT FORCED'); }
+    if (reedClosed()) ar.forcedSent = false;
+  }
+  if (!ar.alone && now - ar.lastPing >= CFG.aloneMs){ ar.alone = true; seq('ar', 'ar', 'PING 10초 없음 → 단독 모드', 'self'); }
+}
+
+/* ───────── 라즈베리파이 (설계서 4.2 · 4.3 · 4.5절) ───────── */
+function rpiLog(event, detail=''){ rpi.logs.push({t:now, event, detail}); }
+function rpiAlert(text, level='info'){ rpi.alerts.push({t:now, text, level}); seq('rp', 'web', '알림: ' + text, 'web'); }
+function rpiSend(line){
+  const up = env.usb;
+  if (line !== 'PING') seq('rp', 'ar', line + (up ? '' : ' (전달 안 됨)'), up ? 'usb' : 'usb lost');
+  if (up) arCmd(line);
+}
+function rpiOnLine(line, n){
+  if (!rpi.on) return;
+  if (n) rpi.lastSeq = Math.max(rpi.lastSeq, n);
+  let m;
+  if (line === '문 열림'){ rpi.door = 'open'; rpi.pending = false; rpiLog('문 열림', rpi.cause || '원인 미상'); rpiAlert(`문이 열렸습니다 (${rpi.cause || '원인 미상'})`, 'ok'); seq('rp', 'web', '문 그림: 열림', 'web'); }
+  else if (line === '문 닫힘'){ rpi.door = 'locked'; rpi.pending = false; rpiLog('문 닫힘'); rpi.cause = ''; seq('rp', 'web', '문 그림: 잠김', 'web'); }
+  else if (line === 'EVT OK KEYPAD'){ if (!rpi.cause) rpi.cause = '키패드'; }
+  else if (line === 'EVT OK BUTTON'){ if (!rpi.cause) rpi.cause = '안쪽 버튼'; }
+  else if (line === 'EVT FAIL KEYPAD'){ rpiLog('비밀번호 오류'); rpiAlert('키패드 비밀번호 오류', 'warn'); }
+  else if (line === 'EVT BLOCK'){ rpiLog('입력 차단', '3회 오류, 30초'); rpiAlert('비밀번호 3회 오류 - 키패드 30초 차단', 'bad'); }
+  else if (line === 'EVT EXTEND') rpiLog('개방 시간 연장', '중복 열기 요청');
+  else if (line.startsWith('EVT REFUSED')){ rpiLog('명령 거절', line.slice(12)); rpiAlert('아두이노가 명령을 거절했습니다: ' + line.slice(12), 'warn'); }
+  else if (line === 'EVT GAP') rpiLog('문틈 감지', '닫히다가 다시 열림');
+  else if (line === 'EVT FIRE'){ rpiLog('화재 감지'); rpiAlert('화재 감지 - 비상 열림', 'bad'); rpi.cause = '화재'; }
+  else if (line === 'EVT FORCED'){ rpiLog('강제 개방'); rpiAlert('침입 의심 - 잠긴 문이 열렸습니다', 'bad'); }
+  else if (line === 'EVT PIR'){ rpi.pirOn = true; rpiLog('사람 감지'); }           // E-04: 감지되는 동안 카메라 켬 · E-08: 시각만 기록, 알림 없음
+  else if (line === 'EVT PIR OFF') rpi.pirOn = false;
+  else if (line === 'EVT KEY'){ rpi.camUntil = Math.max(rpi.camUntil, now + CFG.keyRecMs);                    // E-07: 키패드를 누르면 카메라 켜고 녹화
+    if (rpi.rec) rpi.rec.until = now + CFG.keyRecMs; else { rpi.rec = {t0:now, until:now + CFG.keyRecMs, who:[]}; seq('rp', 'rp', '키패드 입력 → 녹화 시작', 'self'); } }
+  else if ((m = line.match(/^LOG (\d+) (.+)$/))) rpi.logs.push({t: now - m[1]*1000, event:'보관 기록', detail:m[2]});
+}
+function rpiRequestOpen(code, cause){
+  if (!rpi.link){ rpiAlert('아두이노와 연결되어 있지 않습니다', 'bad'); return false; }
+  if (rpi.door !== 'open' && !rpi.pending){ rpi.cause = cause; rpi.pending = true; }
+  else rpiLog('중복 요청', cause);
+  rpiSend('OPEN ' + code); return true;
+}
+function rpiTick(){
+  if (!rpi.on) return;
+  if (now - rpi.lastPingAt >= CFG.pingMs){ rpi.lastPingAt = now; rpiSend('PING'); }
+  const alive = now - rpi.lastPong < CFG.linkTimeout;
+  if (alive !== rpi.link){ rpi.link = alive; rpiLog(alive ? '아두이노 연결' : '아두이노 연결 끊김'); seq('rp', 'rp', alive ? '아두이노 연결됨' : '아두이노 응답 없음 (6초)', 'self');
+    if (alive) rpiSend('SYNC ' + rpi.lastSeq); else rpi.pirOn = false; }
+  const camOn = camIsOn();
+  if (camOn !== rpi.camWas){ rpi.camWas = camOn; seq('rp', 'rp', camOn ? `카메라 켬 (${camWhy()})` : '카메라 끔', 'self'); if (!camOn){ rpi.seen = []; rpi.streak = 0; rpi.unknownSince = 0; } }
+  if (rpi.rec && now >= rpi.rec.until){ const r = rpi.rec; rpi.rec = null; rpi.recs.push({t:r.t0, len:now - r.t0, who:r.who});     // 녹화는 SD카드에 저장 (인터넷과 무관)
+    rpiLog('키패드 녹화', `${Math.round((now - r.t0) / 1000)}초 · ${r.who.length ? r.who.join(', ') + ' 찍힘' : '사람이 화면에 없음'}`); seq('rp', 'rp', '녹화 저장', 'self'); }
+  if (camOn && now - rpi.lastFace >= CFG.faceInt){                                  // 얼굴 인식 (카메라가 켜져 있을 때만)
+    rpi.lastFace = now; rpi.frame = (rpi.frame || 0) + 1;
+    rpi.seen = env.dark ? [] : Object.values(people).filter(p => inCam(p) && !p.away).map(p => {            // 유사도는 가정값 (실측 전)
+      let sc = p.photo ? 0.60 : p.name === 'A' ? (p.mask ? 0.33 : 0.60) : (p.alike ? 0.38 : 0.15);
+      if (p.missEvery && rpi.frame % p.missEvery === 0) sc = 0.20;                                             // 가끔 한 프레임이 흐림
+      const ok = sc >= CFG.faceThr; return {name: ok ? 'A' : p.name, who: p.name, reg: ok, score: sc}; });   // 어두우면 얼굴 검출 실패(가정). 사진과 실제 얼굴을 구분하는 기능은 설계에 없음
+    if (rpi.seen.length) rpi.camUntil = Math.max(rpi.camUntil, now + CFG.camGraceMs);                         // E-10: 얼굴이 보이는 동안은 감지 신호가 꺼져도 계속 켬
+    if (rpi.rec) for (const p of rpi.seen) if (!rpi.rec.who.includes(p.who)) rpi.rec.who.push(p.who);
+    const known = rpi.seen.find(p => p.reg);
+    if (known){ rpi.streak++; rpi.unknownSince = 0;
+      if (rpi.streak === CFG.faceStreak) seq('site', 'rp', `카메라: ${known.name} 얼굴 3프레임 일치`, 'rp');
+      if (rpi.streak >= CFG.faceStreak && rpi.door === 'locked' && now - (rpi.lastOpenBy['face' + known.name] ?? -1e9) >= CFG.reopenCool){
+        rpi.lastOpenBy['face' + known.name] = now; rpiRequestOpen('FACE', '얼굴 인식: ' + known.name); } }
+    else { rpi.streak = 0;
+      if (rpi.seen.length){ if (!rpi.unknownSince) rpi.unknownSince = now;
+        if (now - rpi.unknownSince >= CFG.unknownMs && now >= rpi.unknownCoolUntil){ rpi.unknownCoolUntil = now + CFG.unknownCool;
+          seq('site', 'rp', '카메라: 등록되지 않은 얼굴 3초', 'rp'); rpiSend('DENY'); rpiLog('미등록 방문자'); rpiAlert('등록되지 않은 사람이 문 앞에 있습니다', 'warn'); } }
+      else rpi.unknownSince = 0; }
+  }
+}
+const webUp = () => rpi.on && env.net;
+const camWhy = () => rpi.pirOn ? '사람 감지 중' : rpi.rec ? '키패드 입력' : (rpi.viewing && webUp()) ? '폰에서 보는 중' : '얼굴이 보임';
+const camIsOn = () => rpi.on && (rpi.pirOn || now < rpi.camUntil || (rpi.viewing && webUp()));
+function webOpen(){ if (!webUp()){ seq('web', 'web', '열기 — 서버에 접속할 수 없음', 'self'); return; } seq('web', 'rp', '열기 버튼', 'web'); rpiRequestOpen('WEB', '웹 원격'); }
+function webLock(){ if (!webUp()){ seq('web', 'web', '잠그기 — 서버에 접속할 수 없음', 'self'); return; } seq('web', 'rp', '잠그기 버튼', 'web');
+  if (!rpi.link){ rpiAlert('아두이노와 연결되어 있지 않습니다', 'bad'); return; } rpiSend('LOCK'); }
+
+/* ───────── 조작 ───────── */
+const act = {
+  keyOK(){ arKey(true); }, keyFail(){ arKey(false); }, btnIn(){ arButton(); },
+  toggle(k){ this.set(k, !env[k]); },
+  set(k, v){ if (env[k] === v) return; env[k] = v;
+    const t = {fire: v ? '불꽃 발생' : '불꽃 꺼짐', obstacle: v ? '문틈에 장애물' : '장애물 치움', forced: v ? '문을 손으로 엶' : '문을 손으로 닫음',
+               dark: v ? '복도 조명 꺼짐' : '복도 조명 켜짐', usb: v ? 'USB 케이블 연결' : 'USB 케이블 분리', net: v ? '인터넷 복구' : '인터넷 두절'}[k];
+    seq('site', 'site', t, 'self'); },
+  setRpi(v){ if (rpi.on === v) return; rpi.on = v; seq('rp', 'rp', v ? '라즈베리파이 기동' : '라즈베리파이 정지', 'self');
+    if (v) Object.assign(rpi, {lastPong:-1e9, lastPingAt:-1e9, link:false, door:'unknown', cause:'', pending:false, streak:0, unknownSince:0, seen:[], camUntil:0, camWas:false, pirOn:false, rec:null}); },
+  place(n, key){ [people[n].x, people[n].y] = POS[key]; },
+  setRange(m){ pirSet({range:m}); seq('site', 'site', `사람 감지 센서 감지 거리 ${m} m`, 'self'); },
+  setPir(o){ pirSet(o); seq('site', 'site', `사람 감지 센서: ${PIRPOS[GEO.pir.pos].label} · ${GEO.pir.half * 2}°`, 'self'); },
+  photo(){ people.B.photo = !people.B.photo; seq('site', 'site', people.B.photo ? 'B가 등록된 사람 A의 사진을 카메라에 보임' : 'B가 사진을 내림', 'self'); },
+  face(n, k){ const p = people[n]; if (k === 'miss') p.missEvery = p.missEvery ? 0 : 3; else p[k] = !p[k];
+    seq('site', 'site', ({away: p.away ? 'A가 카메라를 보지 않음' : 'A가 카메라를 봄', mask: p.mask ? 'A가 마스크를 씀' : 'A가 마스크를 벗음', miss: p.missEvery ? 'A의 얼굴이 3프레임에 한 번 흐리게 찍힘' : 'A의 얼굴이 또렷하게 찍힘', alike: p.alike ? 'B는 A와 닮은 사람' : 'B는 A와 닮지 않은 사람'})[k], 'self'); },
+  setThr(v){ CFG.faceThr = v; seq('rp', 'rp', `얼굴 일치 기준값 ${v}`, 'self'); },
+  atKeypad(){ this.place('B', 'keypad'); seq('site', 'site', '미등록 방문자 B 키패드 앞에 섬 (문에서 0.4 m)', 'self'); },
+  powerCycle(){ seq('ar', 'ar', '아두이노 전원 껐다 켬', 'self');
+    Object.assign(ar, {state: reedClosed() ? 'LOCKED' : 'CLOSING', fails:0, blockedUntil:0, alone:false, buf:[], seq:0, lastPing:now, pir:false, denyUntil:0, forcedSent:false,
+      pirReadyAt: now + CFG.pirInitMs, pirFalseAt: now + 10000, pirHighUntil:0, pirBlockUntil:0});
+    rpi.lastSeq = 0;                                                                // 아두이노가 켜질 때 번호를 처음부터 다시 셈
+    if (reedClosed()) arEmit('문 닫힘'); },
+  view(v){ rpi.viewing = v; seq('web', 'rp', v ? '폰: 실시간 영상 보기' : '폰: 영상 닫음', 'web'); },
+  park(){ this.place('A', 'parkA'); this.place('B', 'parkB'); },
+  here(n){ return people[n].y < GEO.wallY + 20; },
+  visit(n){ if (this.here(n)){ this.place(n, 'park' + n); seq('site', 'site', n + ' 퇴장', 'self'); }
+    else { this.place(n, 'front'); seq('site', 'site', (n === 'A' ? '등록된 사람 A' : '미등록 방문자 B') + ' 문 앞에 섬', 'self'); } },
+  async passBy(d){ if (this.passing) return; this.passing = true; seq('site', 'site', `이웃(B)이 복도를 지나감 · 문에서 ${d.toFixed(1)} m`, 'self');
+    try { [people.B.x, people.B.y] = [150, GEO.wallY - d * PXM]; while (people.B.x < 610){ people.B.x += 3.25; await W(50); } this.place('B', 'parkB'); } catch (e) {}
+    this.passing = false; },
+};
+function setSpeed(s){ speed = s; $('sp1').classList.toggle('on', s === 1); $('sp4').classList.toggle('on', s === 4); }
+function resetAll(){ act.passing = false; phTab = 'home'; CFG.faceThr = 0.363; runTok++; waiters = []; running = null; pirSet({pos:'right', half:CFG.pirHalf, range:7}); fresh(); setSpeed(1); render.sig = ''; render(); renderTests(); }
+
+/* ───────── 시간 ───────── */
+const STEP = 50;
+function advance(n){ for (let i = 0; i < n; i++){ now += STEP; arTick(STEP); rpiTick();
+    const due = waiters.filter(w => now >= w.at); if (due.length){ waiters = waiters.filter(w => now < w.at); due.forEach(w => w.res()); return; } } }
+const W = ms => { const tok = runTok; return new Promise((res, rej) => waiters.push({at: now + ms, res: () => tok === runTok ? res() : rej('cancel')})); };
+
+/* ───────── 테스트 시나리오 ───────── */
+const cycle = () => CFG.moveMs + CFG.holdMs + CFG.moveMs;
+const hasLog = (ev, re) => rpi.logs.some(l => l.event === ev && (!re || re.test(l.detail)));
+const hasAlert = re => rpi.alerts.some(a => re.test(a.text));
+const stK = () => ({LOCKED:'잠김', OPENING:'열리는 중', OPEN:'열림', CLOSING:'닫히는 중', FIRE:'비상 열림'}[ar.state]);
+const webK = () => ({open:'열림', locked:'잠김', unknown:'확인 중'}[rpi.door]);
+const TESTS = [
+ {g:'개방 경로'},
+ {req:'R-5 R-4', title:'키패드 비밀번호로 열린다', expect:'열림 → 5초 뒤 닫힘, 로그에 "키패드"',
+  async run(){ await W(3000); act.keyOK(); await W(CFG.moveMs + 300); const o = ar.state === 'OPEN' && rpi.door === 'open'; await W(CFG.holdMs + CFG.moveMs + 500);
+    return [o && ar.state === 'LOCKED' && rpi.door === 'locked' && hasLog('문 열림', /키패드/), `열림 확인: ${o ? '예' : '아니오'} · 마지막 상태: ${stK()} · 웹: ${webK()}`]; }},
+ {req:'U-4', title:'안쪽 버튼으로 열린다', expect:'인증 없이 열림, 로그에 "안쪽 버튼"',
+  async run(){ await W(3000); act.btnIn(); await W(CFG.moveMs + 300); return [ar.state === 'OPEN' && hasLog('문 열림', /안쪽 버튼/), `상태: ${stK()} · 웹: ${webK()}`]; }},
+ {req:'R-2 U-5', title:'웹에서 원격으로 열린다', expect:'버튼을 누른 순간이 아니라 "문 열림"을 받은 뒤에 웹 그림이 바뀜',
+  async run(){ await W(3000); webOpen(); const early = rpi.door; await W(CFG.moveMs + 300);
+    return [early === 'locked' && rpi.door === 'open' && hasLog('문 열림', /웹 원격/), `누른 직후 웹: ${{open:'열림', locked:'잠김', unknown:'확인 중'}[early]} · 1초 뒤 웹: ${webK()}`]; }},
+ {req:'U-1', title:'등록된 사람이 문 앞에 서면 얼굴 인식으로 열린다', expect:'연속 3프레임 일치 후 열림',
+  async run(){ await W(3000); act.place('A', 'front'); await W(3000); return [ar.state === 'OPEN' && hasLog('문 열림', /얼굴/), `상태: ${stK()} · 원인: ${rpi.cause || '없음'}`]; }},
+ {g:'열리면 안 되는 경우'},
+ {req:'U-1 U-3', title:'등록되지 않은 사람이 문 앞에 서면 열리지 않는다', expect:'문 잠김 유지, 빨강 LED·부저, 웹에 미등록 알림',
+  async run(){ await W(3000); act.place('B', 'front'); await W(4000); return [ar.state === 'LOCKED' && hasAlert(/등록되지 않은/), `상태: ${stK()} · 미등록 알림: ${hasAlert(/등록되지 않은/) ? '있음' : '없음'}`]; }},
+ {req:'R-1', title:'카메라 범위 밖(문 옆)에 선 사람도 알아챈다', expect:'사람 감지 시각이 기록에 남음 (E-08로 기준 변경: 알림은 보내지 않음)',
+  async run(){ await W(3000); act.place('B', 'side'); await W(5000); const lg = rpi.logs.filter(l => l.event === '사람 감지').length, al = rpi.alerts.length;
+    return [lg > 0 && al === 0, `사람 감지 기록 ${lg}건 · 폰 알림 ${al}건 · 카메라: ${rpi.seen.length ? '보임' : '안 보임'}`, `사람 감지 기록 ${lg}건 · 폰 알림 ${al}건 (카메라에는 안 보임)`]; }},
+ {g:'예외 상황'},
+ {req:'R-5 U-6', title:'서버가 꺼져 있어도 키패드로 열리고, 기록이 나중에 올라온다', expect:'단독 모드 → 키패드 개방 → 재기동 후 로그에 그 출입 기록',
+  async run(){ await W(3000); act.setRpi(false); await W(CFG.aloneMs + 1500); const alone = ar.alone; act.keyOK(); await W(CFG.moveMs + 300); const o = ar.state === 'OPEN'; await W(CFG.holdMs + CFG.moveMs + 500);
+    act.setRpi(true); await W(5000); return [alone && o && hasLog('보관 기록', /문 열림/), `단독 모드: ${alone ? '예' : '아니오'} · 키패드 개방: ${o ? '예' : '아니오'} · 재기동 후 보관 기록 ${rpi.logs.filter(l => l.event === '보관 기록').length}건`]; }},
+ {req:'R-3', title:'서버가 꺼진 직후(10초 안)의 출입도 기록에 남는다', expect:'재기동 후 로그에 그 출입 기록',
+  async run(){ await W(3000); act.setRpi(false); await W(1500); act.keyOK(); await W(cycle() + 4000); act.setRpi(true); await W(5000);
+    const n = rpi.logs.filter(l => l.event === '보관 기록').length;
+    return [n > 0, `출입 시점: 서버 정지 1.5초 뒤 (단독 모드 전환 전) · 재기동 후 보관 기록 ${n}건 — 단독 모드가 되기 전 10초 동안의 메시지는 보관되지 않고 사라짐`, `보관 기록 ${n}건`]; }},
+ {req:'U-5', title:'서버를 다시 켜면 웹에 현재 문 상태가 보인다', expect:'웹에 "잠김" 표시',
+  async run(){ await W(3000); act.setRpi(false); await W(3000); act.setRpi(true); await W(8000);
+    return [rpi.door !== 'unknown', `재기동 8초 뒤 웹: ${webK()} · 아두이노 연결: ${rpi.link ? '됨' : '안 됨'} — 다음 개폐가 있기 전까지 문 상태를 알 방법이 없음`, `웹: ${webK()}`]; }},
+ {req:'U-5', title:'USB 케이블이 빠진 상태에서 웹 열기를 누르면 오류가 보인다', expect:'문 그림은 그대로, 연결 오류 알림',
+  async run(){ await W(3000); act.set('usb', false); await W(CFG.linkTimeout + 2500); const before = rpi.door; webOpen(); await W(1500);
+    return [rpi.door === before && ar.state === 'LOCKED' && hasAlert(/연결되어 있지 않습니다/), `웹: ${webK()} · 오류 알림: ${hasAlert(/연결되어 있지 않습니다/) ? '있음' : '없음'}`]; }},
+ {req:'U-6', title:'불이 나면 문이 열리고 비밀번호로만 닫힌다', expect:'비상 열림, 웹 잠그기 거절, 자동 닫힘 없음, 비밀번호 입력 후 닫힘',
+  async run(){ await W(3000); act.set('fire', true); await W(1500); const o = ar.state === 'FIRE' && ar.angle >= 1; webLock(); await W(CFG.holdMs + 2500); const still = ar.state === 'FIRE';
+    act.set('fire', false); act.keyOK(); await W(CFG.moveMs + 500);
+    return [o && still && hasLog('명령 거절') && ar.state === 'LOCKED', `비상 열림: ${o ? '예' : '아니오'} · 잠그기 거절: ${hasLog('명령 거절') ? '예' : '아니오'} · 7초 뒤에도 열림: ${still ? '예' : '아니오'} · 비밀번호 후: ${stK()}`]; }},
+ {req:'U-6', title:'잠긴 문을 강제로 열면 알린다', expect:'부저, 웹에 침입 알림',
+  async run(){ await W(3000); act.set('forced', true); await W(600); return [hasAlert(/침입/) && now < ar.forcedBuzzUntil, `침입 알림: ${hasAlert(/침입/) ? '있음' : '없음'} · 부저: ${now < ar.forcedBuzzUntil ? '울림' : '안 울림'}`]; }},
+ {req:'R-5', title:'비밀번호를 3번 틀리면 키패드가 막히고, 안쪽 버튼은 된다', expect:'30초 차단 중 맞는 번호도 무시, 안쪽 버튼은 열림',
+  async run(){ await W(3000); act.keyFail(); await W(300); act.keyFail(); await W(300); act.keyFail(); await W(500); const blk = now < ar.blockedUntil; act.keyOK(); await W(1500); const ign = ar.state === 'LOCKED';
+    act.btnIn(); await W(CFG.moveMs + 300); return [blk && ign && ar.state === 'OPEN', `차단: ${blk ? '예' : '아니오'} · 차단 중 맞는 번호: ${ign ? '무시' : '열림'} · 안쪽 버튼: ${stK()}`]; }},
+ {req:'R-3 R-4', title:'장애물 때문에 문이 덜 닫히면 사용자에게 알린다', expect:'닫히지 않았다는 알림이 웹에 뜸',
+  async run(){ await W(3000); act.btnIn(); await W(CFG.moveMs + 1000); act.set('obstacle', true); await W(CFG.holdMs + CFG.moveMs + 6000);
+    const n = rpi.logs.filter(l => l.event === '문틈 감지').length;
+    return [hasAlert(/닫히지|장애물/), `문틈 센서가 장애물을 감지해 다시 열림 ${n}회 · 실제 문: ${Math.round(ar.angle * 100)}% · 아두이노: ${stK()} · 웹: ${webK()} · 알림 없음 — 문이 끼이지는 않지만 장애물이 있는 동안 계속 열려 있고, 폰에는 "열림" 표시와 기록만 있음`, '알림 있음']; }},
+ {req:'U-6', title:'사람이 문턱에 서 있으면 닫히지 않는다', expect:'문 사이에 사람이 있는 동안 열림 유지',
+  async run(){ await W(3000); act.btnIn(); await W(CFG.moveMs + 800); act.place('A', 'doorway'); await W(CFG.holdMs + CFG.moveMs + 600);
+    return [ar.state === 'OPEN', `문턱에 A가 서 있음 · 5초 뒤 상태: ${stK()}`, `상태: ${stK()} (문틈 센서 감지로 다시 열림 ${rpi.logs.filter(l => l.event === '문틈 감지').length}회)`]; }},
+ {g:'동시 입력'},
+ {req:'U-6', title:'웹 잠그기와 안쪽 버튼이 동시에 들어오면 안쪽 버튼이 이긴다', expect:'문 열림, 잠그기 거절 알림',
+  async run(){ await W(3000); act.btnIn(); webLock(); await W(CFG.moveMs + 300); return [ar.state === 'OPEN' && hasAlert(/거절/), `상태: ${stK()} · 거절 알림: ${hasAlert(/거절/) ? '있음' : '없음'}`]; }},
+ {req:'U-6', title:'닫히는 중에 안쪽 버튼을 누르면 다시 열린다', expect:'다 닫히기를 기다리지 않고 방향 반전',
+  async run(){ await W(3000); act.btnIn(); await W(CFG.moveMs + CFG.holdMs + 500); const mid = ar.state === 'CLOSING'; act.btnIn(); await W(100); const rev = ar.state === 'OPENING'; await W(CFG.moveMs);
+    return [mid && rev && ar.state === 'OPEN', `누른 시점: ${mid ? '닫히는 중' : '다른 상태'} · 직후: ${rev ? '열리는 중' : '반전 안 됨'} · 결과: ${stK()}`]; }},
+ {req:'U-6', title:'얼굴 인식과 웹 열기가 거의 동시에 들어와도 출입은 한 번으로 기록된다', expect:'"문 열림" 로그 1건, 나중 요청은 중복으로 기록',
+  async run(){ await W(3000); act.place('A', 'front'); await W(1000); webOpen(); await W(3500); const n = rpi.logs.filter(l => l.event === '문 열림').length;
+    return [n === 1 && hasLog('중복 요청'), `"문 열림" 로그 ${n}건 · 원인: ${rpi.logs.find(l => l.event === '문 열림')?.detail || '없음'} · 중복 요청 기록: ${hasLog('중복 요청') ? '있음' : '없음'}`]; }},
+ {g:'데이터시트 대입 (사람 감지 센서)'},
+ {req:'R-1', title:'문에 오지 않고 복도를 지나가는 사람은 감지하지 않는다', expect:'문 앞에 온 사람만 감지',
+  async run(){ await W(3000); const n0 = ar.pirEvt; act.place('B', 'passL'); for (let i = 0; i < 26; i++){ people.B.x += 20; await W(150); } await W(500);
+    return [ar.pirEvt === n0, `문에서 2.5 m 떨어져 지나감 → 감지 ${ar.pirEvt - n0}회 — 데이터시트: 120° 이내, 3~7 m. 감지 거리를 최소(3 m)로 줄여도 2.5 m는 범위 안`, '감지 0회']; }},
+ {req:'R-1', title:'문 앞에 가만히 서 있는 사람을 계속 감지한다', expect:'서 있는 동안 감지 유지',
+  async run(){ await W(3000); act.place('B', 'side'); await W(1000); const first = ar.pir; await W(CFG.pirHoldMs + 1500);
+    return [first && ar.pir, `도착 직후: ${first ? '감지' : '미감지'} · 6.5초 서 있은 뒤: ${ar.pir ? '감지' : '미감지'} — PIR은 움직임만 감지. 출력 유지 시간(최소 약 5초)이 지나면 사람이 있어도 꺼짐`, '감지 유지']; }},
+ {req:'R-1', title:'앞사람이 떠난 직후에 온 다음 사람도 감지한다', expect:'두 사람 각각 감지 (감지 2회)',
+  async run(){ await W(3000); const n0 = ar.pirEvt; act.place('B', 'side'); await W(1000); act.place('B', 'parkB'); await W(CFG.pirHoldMs); act.place('A', 'side'); await W(4000);
+    return [ar.pirEvt - n0 === 2, `B 도착 → 1초 뒤 떠남 → 5초 뒤 A 도착 → 감지 ${ar.pirEvt - n0}회 — 출력이 내려간 뒤 약 3초는 감지 차단. 그 사이에 와서 멈춰 선 사람은 놓침`, '감지 2회']; }},
+ {req:'R-1 U-6', title:'정전 뒤 전원이 돌아온 직후에도 사람 감지가 정상이다', expect:'전원 복귀 직후 사람을 감지하고, 사람이 없으면 감지하지 않음',
+  async run(){ await W(3000); act.powerCycle(); const n0 = ar.pirEvt; await W(12000); const fake = ar.pirEvt - n0; act.place('B', 'side'); await W(3000); const real = ar.pirEvt - n0 - fake;
+    return [fake === 0 && real === 1, `전원 복귀 뒤 12초: 사람이 없는데 감지 ${fake}회 · 그 뒤 온 사람 감지 ${real}회 — 데이터시트: 초기화에 약 1분, 그동안 오감지 가능`, '정상']; }},
+ {g:'센서 위치 · 키패드 · 통행 (사람 감지 센서)'},
+ {req:'R-1 U-3', title:'키패드를 누르는 사람을 사람 감지 센서와 카메라가 알아챈다', expect:'키패드 앞 사람을 감지하고 카메라에 보임',
+  async run(){ await W(3000); const n0 = ar.pirEvt; act.atKeypad(); await W(1500); act.keyFail(); await W(1000);
+    const pir = ar.pirEvt - n0 > 0, cam = rpi.seen.some(p => p.name === 'B'), on = camIsOn();
+    return [pir && cam, `키패드 앞(문에서 0.4 m)에 서서 틀린 비밀번호 입력 → 사람 감지 센서: ${pir ? '감지' : '미감지'} · 카메라: ${on ? '켜짐 (키패드 입력)' : '꺼짐'} · 화면에 사람: ${cam ? '보임' : '안 보임'} — E-07로 카메라는 켜지지만, 가정한 카메라 범위에서는 키패드 앞 사람이 화면 밖. 카메라 설치 위치·각도로 해결하기로 함 (실물 화각 확인 필요)`, '감지 · 보임']; }},
+ {req:'R-1', title:'가까이(1 m) 지나가는 사람과 문 앞에 멈춰 선 사람을 구분한다', expect:'지나가는 사람에게는 미등록 알림 없음, 멈춰 선 사람에게는 알림',
+  async run(){ await W(3000); const a0 = rpi.alerts.length; await act.passBy(1); await W(4000); const passAl = rpi.alerts.length - a0, a1 = rpi.alerts.length;
+    await W(6000); act.place('B', 'front'); await W(6000); const stopAl = rpi.alerts.length - a1;
+    return [passAl === 0 && stopAl > 0, `1 m 앞을 지나감 → 웹 알림 ${passAl}건 · 문 앞에 멈춰 섬 → 웹 알림 ${stopAl}건`, `지나감: 알림 ${passAl}건 · 멈춰 섬: 알림 ${stopAl}건 (얼굴이 3초 이상 보여야 미등록 알림)`]; }},
+ {req:'R-1', title:'센서 위치와 각도를 바꾸면 방문자만 감지하고 통행인은 감지하지 않는다', expect:'방문자·키패드 앞 사람은 감지하고 2.7 m 통행인은 감지하지 않는 배치가 있음',
+  async run(){ const out = []; let any = false;
+    for (const c of [{pos:'right', half:60}, {pos:'top', half:60}, {pos:'left', half:60}, {pos:'right', half:25}, {pos:'top', half:25}]){
+      pirSet({pos:c.pos, half:c.half, range:3}); act.park(); await W(9000);
+      let n = ar.pirEvt; act.place('B', 'front'); await W(1500); const v = ar.pirEvt > n; act.park(); await W(9000);
+      n = ar.pirEvt; await act.passBy(2.66); const p = ar.pirEvt > n; await W(9000);
+      n = ar.pirEvt; act.place('B', 'keypad'); await W(1500); const k = ar.pirEvt > n; act.park();
+      if (v && k && !p) any = true;
+      out.push(`${PIRPOS[c.pos].label} ${c.half * 2}°: 방문자 ${v ? '감지' : '미감지'}, 통행인 ${p ? '감지' : '미감지'}, 키패드 ${k ? '감지' : '미감지'}`); }
+    return [any, out.join(' / ') + ' — 감지 거리 최소(3 m) 기준. 좌우 위치·각도만으로는 2.7 m 통행인이 범위에서 빠지지 않음. 아래 방향 기울기는 이 모형에 없음', out.join(' / ')]; }},
+ {g:'카메라를 사람 감지 신호로 켤 때 (E-03)'},
+ {req:'U-1', title:'앞사람이 떠난 직후에 온 등록된 사람도 얼굴 인식으로 열린다', expect:'문 앞에 서면 열림',
+  async run(){ await W(3000); act.place('B', 'side'); await W(1000); act.place('B', 'parkB'); await W(CFG.pirHoldMs); act.place('A', 'front'); await W(8000);
+    return [hasLog('문 열림', /얼굴/), `B가 떠나고 5초 뒤 A 도착 → 8초 동안 서 있음 · 사람 감지 센서: ${ar.pir ? '감지' : '미감지'} · 카메라: ${camIsOn() ? '켜짐' : '꺼짐'} · 문: ${stK()} — 감지 차단 3초 사이에 도착해 멈춰 서면 감지 신호가 없어 카메라가 켜지지 않음`, '열림']; }},
+ {req:'U-1 U-6', title:'정전 뒤 전원이 돌아온 직후에도 등록된 사람은 얼굴 인식으로 열린다', expect:'문 앞에 서면 열림',
+  async run(){ await W(3000); act.powerCycle(); await W(20000); act.place('A', 'front'); await W(8000);
+    return [hasLog('문 열림', /얼굴/), `전원 복귀 20초 뒤 A 도착 → 8초 동안 서 있음 · 카메라: ${camIsOn() ? '켜짐' : '꺼짐'} · 문: ${stK()} — 센서 초기화 약 1분 동안 감지 신호가 없어 카메라가 켜지지 않음. 키패드로는 열 수 있음`, '열림']; }},
+ {req:'U-1', title:'문 앞에서 잠시 서 있다가 카메라를 바라본 등록된 사람도 열린다', expect:'카메라 앞에 서면 열림',
+  async run(){ await W(3000); act.place('A', 'side'); await W(6000); act.place('A', 'front'); await W(8000);
+    return [hasLog('문 열림', /얼굴/), `문 옆(카메라 범위 밖)에 6초 서 있다가 문 앞으로 이동 → 8초 동안 서 있음 · 카메라: ${camIsOn() ? '켜짐' : '꺼짐'} · 문: ${stK()} — 문 옆에서는 얼굴이 안 보여 감지 출력이 내려갈 때(약 5초) 카메라도 꺼지고, 이어지는 감지 차단 3초 안에 움직인 것은 감지되지 않음`, '열림']; }},
+ {g:'외부 기준 대입 (NIST SP 800-63B-4, 시판 도어록 설명서)'},
+ {req:'R-5', title:'틀린 비밀번호를 계속 넣으면 다시 시도하기가 점점 어려워진다', expect:'대기 시간이 늘어나거나 시도 횟수에 상한이 있음',
+  async run(){ await W(2000); const t0 = now, dur = []; let tries = 0;
+    for (let r = 0; r < 4; r++){ for (let i = 0; i < CFG.failMax; i++){ act.keyFail(); tries++; await W(300); } dur.push(Math.round((ar.blockedUntil - now) / 1000)); await W(ar.blockedUntil - now + 200); }
+    const grow = dur[3] > dur[0], sec = Math.round((now - t0) / 1000);
+    return [grow, `${tries}회 연속 오류 · 차단 시간 ${dur.join('초 → ')}초 (늘지 않음) · 걸린 시간 ${sec}초 · 횟수 상한 없음 — 비밀번호 자릿수는 설계서에 규정 없음. 4자리라면 10,000개를 모두 넣어 보는 데 약 ${Math.round(10000 / tries * sec / 3600)}시간. NIST: 대기 시간 증가, 연속 실패 100회 이내 차단. 시판 도어록: 5회 오류 시 3분 정지`, '대기 시간 증가']; }},
+ {req:'R-5 U-6', title:'입력 차단 중에 전원이 꺼졌다 켜져도 차단이 유지된다', expect:'전원 복귀 뒤에도 남은 차단 시간 동안 키패드 무시',
+  async run(){ await W(2000); for (let i = 0; i < CFG.failMax; i++){ act.keyFail(); await W(300); } const left = Math.round((ar.blockedUntil - now) / 1000);
+    act.powerCycle(); await W(500); act.keyOK(); await W(1500); const opened = ar.state !== 'LOCKED';
+    return [!opened, `3회 오류로 차단 (남은 시간 ${left}초) → 전원 껐다 켬 → 맞는 비밀번호 입력: ${opened ? '열림' : '무시됨'} · 오류 횟수: ${ar.fails}회 — 오류 횟수와 차단 시각을 전원이 꺼지면 지워지는 메모리에 둠`, '차단 유지']; }},
+ {req:'U-1', title:'등록된 사람의 사진을 카메라에 보여 주면 열리지 않는다', expect:'잠김 유지 (사진과 실제 얼굴 구분)',
+  async run(){ await W(3000); act.place('B', 'front'); act.photo(); await W(4000); const opened = hasLog('문 열림', /얼굴/);
+    return [!opened, `미등록자 B가 A의 사진을 들고 문 앞에 섬 → 문: ${stK()} · 원인: ${rpi.cause || '없음'} — 사진과 실제 얼굴을 구분하는 기능이 설계에 없음. NIST: 얼굴 인식에는 위조 제시 탐지(PAD) 필수`, '잠김 유지']; }},
+ {req:'U-1 U-3', title:'복도 조명이 꺼져 있어도 등록된 사람은 열리고 미등록자는 알림이 간다', expect:'등록된 사람 열림, 미등록자 알림',
+  async run(){ await W(3000); act.set('dark', true); act.place('A', 'front'); await W(5000); const opened = hasLog('문 열림', /얼굴/); act.park(); await W(10000);
+    const a0 = rpi.alerts.length; act.place('B', 'front'); await W(5000); const al = rpi.alerts.length > a0;
+    return [opened && al, `조명 꺼짐 → 등록된 사람 A: ${opened ? '열림' : '안 열림'} · 미등록자 B: 알림 ${al ? '있음' : '없음'} · 사람 감지 센서는 감지함 — "어두우면 얼굴을 찾지 못한다"는 가정에 따른 결과. 카메라 실물로 확인 필요`, '열림 · 알림 있음']; }},
+ {req:'U-3', title:'미등록자가 문 앞에서 1분 동안 서성여도 알림은 방문 1건으로 간다', expect:'알림 1건',
+  async run(){ await W(3000); const a0 = rpi.alerts.length; act.place('B', 'front'); let camOff = 0;
+    for (let i = 0; i < 30; i++){ people.B.x += (i % 2 ? -8 : 8); await W(2000); if (!camIsOn()) camOff++; }
+    const n = rpi.alerts.length - a0;
+    return [n === 1, `1분 동안 계속 움직임 → 웹 알림 ${n}건 · 카메라가 꺼져 있던 구간 ${camOff * 2}초 / 60초 — 카메라가 계속 켜져 있어(E-04) 미등록 알림이 10초 간격으로 반복됨. v0.8에서는 카메라가 5초 뒤 꺼져서 1건이었음`, `알림 ${n}건 (카메라 꺼진 구간 ${camOff * 2}초)`]; }},
+ {req:'R-3 U-3', title:'평소 출입과 방문 한 번에 폰 알림이 계속 울리지 않는다', expect:'확인이 필요한 일만 알림 (미등록 방문 1건, 비밀번호 오류 1건)',
+  async run(){ await W(3000); const a0 = rpi.alerts.length;
+    act.place('A', 'front'); await W(9000); act.park(); await W(9000);                          // 가족이 얼굴 인식으로 들어감
+    act.keyFail(); await W(1000); act.keyOK(); await W(9000);                                    // 한 번 틀리고 키패드로 들어감
+    webOpen(); await W(9000);                                                                    // 웹으로 열어 줌
+    act.place('B', 'front'); for (let i = 0; i < 6; i++){ await W(9000); people.B.x += (i % 2 ? -10 : 10); } await W(4000); act.park();   // 미등록 방문자가 1분쯤 머묾 (가끔 움직임)
+    const al = rpi.alerts.slice(a0), n = al.length, cnt = {}; for (const a of al){ const k = a.text.replace(/\(.*\)/, '').trim(); cnt[k] = (cnt[k] || 0) + 1; }
+    return [n <= 2, `약 100초 동안 폰 알림 ${n}건 — ` + Object.entries(cnt).map(([k, v]) => `${k} ${v}건`).join(', ') + ' — 모든 사건이 같은 등급으로 알림. 문이 열릴 때마다, 미등록자가 머무는 동안에는 10초 간격으로 반복', `알림 ${n}건`]; }},
+ {g:'얼굴 인식 주기 · 실패 · 민감도'},
+ {req:'U-1', title:'등록된 사람이 문 앞에 서면 1초 안에 문이 열리기 시작한다', expect:'도착 후 1초 이내에 열기 명령',
+  async run(){ await W(3000); const t0 = now; act.place('A', 'front'); let tCmd = null, tOpen = null;
+    for (let i = 0; i < 120 && tOpen == null; i++){ await W(50); if (tCmd == null && rpi.lastOpenBy.faceA >= t0) tCmd = rpi.lastOpenBy.faceA - t0; if (ar.state === 'OPEN') tOpen = now - t0; }
+    return [tCmd != null && tCmd <= 1000, `도착 → 열기 명령 ${tCmd == null ? '없음' : (tCmd / 1000).toFixed(1) + '초'} → 문이 다 열림 ${tOpen == null ? '없음' : (tOpen / 1000).toFixed(1) + '초'} — 인식 주기 0.4초 × 연속 3프레임 = 최소 1.2초. 기준: 1초를 넘으면 기다린다고 느낌(Nielsen). 라즈베리파이 4에서 검출 약 6 ms + 인식 약 70~100 ms라 주기를 더 짧게 할 여유는 있음`, '1초 이내']; }},
+ {req:'U-1', title:'인식 도중 한 프레임이 흐리게 찍혀도 등록된 사람은 열린다', expect:'몇 초 안에 열림',
+  async run(){ await W(3000); act.face('A', 'miss'); act.place('A', 'front'); await W(8000); const opened = hasLog('문 열림', /얼굴/), al = rpi.alerts.length;
+    return [opened, `3프레임에 한 번 흐림 → 8초 동안 서 있음 · 문: ${stK()} · 알림·부저: ${al ? '있음' : '없음'} — 연속 3프레임 조건이라 중간에 한 번 끊기면 처음부터 다시 셈. 실패했다는 표시도 없어 서 있는 사람은 이유를 알 수 없음`, '열림']; }},
+ {req:'U-1', title:'인식에 실패한 뒤 카메라를 다시 보면 바로 열린다', expect:'카메라를 본 뒤 2초 이내 열림, 다시 움직일 필요 없음',
+  async run(){ await W(3000); act.face('A', 'away'); act.place('A', 'front'); await W(6000); act.face('A', 'away'); const t1 = now; await W(6000); const still = hasLog('문 열림', /얼굴/);
+    people.A.x += 10; let tOpen = null; for (let i = 0; i < 100 && tOpen == null; i++){ await W(50); if (hasLog('문 열림', /얼굴/)) tOpen = now - t1; }
+    return [still, `6초 동안 딴 곳을 보다가 카메라를 봄 → 가만히 6초 기다림: ${still ? '열림' : '안 열림 (카메라 꺼짐)'} → 몸을 움직인 뒤: ${tOpen == null ? '안 열림' : '카메라를 본 지 ' + (tOpen / 1000).toFixed(1) + '초 만에 열림'} — 딴 곳을 보는 동안 얼굴이 안 보여 감지 출력이 내려갈 때(약 5초) 카메라도 꺼짐. 다시 켜려면 움직여서 사람 감지 센서를 다시 울려야 함`, '바로 열림']; }},
+ {req:'U-1 U-3', title:'얼굴 일치 기준값 하나로 마스크 쓴 등록자는 열리고 닮은 사람은 열리지 않는다', expect:'두 조건을 모두 만족하는 기준값이 있음',
+  async run(){ const out = []; let any = false;
+    for (const thr of [0.30, 0.363, 0.45]){ const r = [];
+      for (const c of ['정면', '마스크', '닮은 사람']){ act.park(); await W(10000); CFG.faceThr = thr; people.A.mask = c === '마스크'; people.B.alike = true; rpi.lastOpenBy = {};
+        const n0 = rpi.logs.filter(l => l.event === '문 열림').length; act.place(c === '닮은 사람' ? 'B' : 'A', 'front'); await W(4500);
+        r.push(rpi.logs.filter(l => l.event === '문 열림').length > n0); act.park(); await W(9000); }
+      if (r[0] && r[1] && !r[2]) any = true;
+      out.push(`기준 ${thr}: 등록자 정면 ${r[0] ? '열림' : '안 열림'}, 등록자 마스크 ${r[1] ? '열림' : '안 열림'}, 닮은 사람 ${r[2] ? '열림' : '안 열림'}`); }
+    return [any, out.join(' / ') + ' — 유사도는 가정값(정면 0.60, 마스크 0.33, 닮은 사람 0.38). 기준을 낮추면 닮은 사람이 열리고 높이면 본인이 안 열림. 실제 분포는 등록자·타인 사진으로 재야 함. NIST: 마스크를 쓰면 미일치율이 가장 좋은 알고리즘도 약 5%, 많은 경우 20~50%', out.join(' / ')]; }},
+ {g:'새 기능 확인 (E-04~E-11)'},
+ {req:'R-2', title:'폰에서 실시간 영상을 보면 사람이 없어도 카메라가 켜진다', expect:'영상을 보는 동안 켜짐, 닫으면 꺼짐',
+  async run(){ await W(3000); const before = camIsOn(); act.view(true); await W(2000); const on = camIsOn(); act.view(false); await W(1000); const off = !camIsOn();
+    return [!before && on && off, `보기 전: ${before ? '켜짐' : '꺼짐'} · 보는 중: ${on ? '켜짐' : '꺼짐'} · 닫은 뒤: ${off ? '꺼짐' : '켜짐'}`]; }},
+ {req:'R-3', title:'사람 감지 센서가 놓친 사람도 키패드를 누르면 카메라가 켜지고 녹화가 저장된다', expect:'녹화 1건 저장',
+  async run(){ await W(3000); act.atKeypad(); await W(1500); const pir = ar.pir; act.keyFail(); await W(500); const on = camIsOn(); await W(CFG.keyRecMs + 500); const r = rpi.recs[0];
+    return [!pir && on && rpi.recs.length === 1, `사람 감지 센서: ${pir ? '감지' : '미감지'} · 키 입력 뒤 카메라: ${on ? '켜짐' : '꺼짐'} · 녹화 ${rpi.recs.length}건` + (r ? ` (${Math.round(r.len / 1000)}초, ${r.who.length ? r.who.join(', ') + ' 찍힘' : '화면에 사람 없음 · 가정한 카메라 범위 기준'})` : '')]; }},
+ {req:'R-1', title:'사람 감지는 시각만 기록하고 폰 알림은 보내지 않는다', expect:'통행 1회에 기록 1건, 알림 0건',
+  async run(){ await W(3000); await act.passBy(2.66); await W(9000); const lg = rpi.logs.filter(l => l.event === '사람 감지'), al = rpi.alerts.length;
+    return [lg.length === 1 && al === 0, `2.7 m 통행 1회 → 사람 감지 기록 ${lg.length}건${lg[0] ? ' (' + fmt(lg[0].t) + ')' : ''} · 폰 알림 ${al}건`]; }},
+ {req:'R-3', title:'인터넷이 끊겨 있어도 키패드 녹화는 저장되고, 복구되면 폰에서 보인다', expect:'녹화 1건 저장, 복구 뒤 폰에서 접속 가능',
+  async run(){ await W(3000); act.set('net', false); await W(1000); act.place('B', 'front'); await W(1500); act.keyFail(); await W(CFG.keyRecMs + 500); const saved = rpi.recs.length, down = !webUp(); act.set('net', true); await W(500);
+    return [saved === 1 && down && webUp(), `인터넷 두절 중 폰 접속: ${down ? '불가' : '가능'} · 녹화 ${saved}건 저장 (${rpi.recs[0]?.who.join(', ') || '사람 없음'}) · 복구 뒤 폰 접속: ${webUp() ? '가능' : '불가'}`]; }},
+ {req:'R-3', title:'서버(라즈베리파이)가 꺼져 있을 때 키패드를 누른 사람도 녹화된다', expect:'녹화 1건, 출입 기록 남음',
+  async run(){ await W(3000); act.setRpi(false); await W(2000); act.place('B', 'front'); await W(1000); act.keyFail(); await W(6000); act.setRpi(true); await W(5000);
+    const kept = rpi.logs.filter(l => l.event === '보관 기록' && /FAIL KEYPAD/.test(l.detail)).length;
+    return [rpi.recs.length === 1, `녹화 ${rpi.recs.length}건 · 아두이노가 보관했다가 올린 기록 ${kept}건 (비밀번호 오류) — 카메라는 라즈베리파이에 달려 있어 꺼져 있으면 찍을 수 없음. 기록만 남음`, '녹화 1건']; }},
+ {g:'새 기능 확인 (E-13~E-15)'},
+ {req:'R-2 R-5', title:'비밀번호 오류로 키패드가 막혀 있어도 폰으로는 열 수 있다', expect:'차단 중 폰 열기 → 열림',
+  async run(){ await W(3000); for (let i = 0; i < CFG.failMax; i++){ act.keyFail(); await W(300); } const blk = now < ar.blockedUntil; webOpen(); await W(CFG.moveMs + 300);
+    return [blk && ar.state === 'OPEN' && hasLog('문 열림', /웹 원격/), `키패드 차단: ${blk ? '예' : '아니오'} · 폰 열기 뒤: ${stK()}`]; }},
+ {req:'R-3', title:'비밀번호를 틀리면 폰에 알림이 간다', expect:'오류 1회마다 알림, 차단되면 차단 알림',
+  async run(){ await W(3000); act.keyFail(); await W(500); const one = rpi.alerts.filter(a => /비밀번호 오류/.test(a.text)).length; act.keyFail(); await W(300); act.keyFail(); await W(500);
+    const all = rpi.alerts.filter(a => /비밀번호 오류/.test(a.text)).length, blk = hasAlert(/차단/);
+    return [one === 1 && all === 3 && blk, `1회 틀림 → 오류 알림 ${one}건 · 3회 틀림 → 오류 알림 ${all}건, 차단 알림 ${blk ? '있음' : '없음'}`]; }},
+ {req:'U-6', title:'닫히는 중에 문틈에 물건이 들어오면 다시 열리고, 치우면 닫힌다', expect:'다시 열림 → 치운 뒤 잠김',
+  async run(){ await W(3000); act.btnIn(); await W(CFG.moveMs + CFG.holdMs + 400); const mid = ar.state === 'CLOSING'; act.set('obstacle', true); await W(CFG.moveMs + 300); const re = ar.state === 'OPEN'; act.set('obstacle', false); await W(CFG.holdMs + CFG.moveMs + 800);
+    return [mid && re && ar.state === 'LOCKED' && rpi.door === 'locked', `넣은 시점: ${mid ? '닫히는 중' : '다른 상태'} · 직후: ${re ? '다시 열림' : stK()} · 치운 뒤: ${stK()} · 웹: ${webK()}`]; }},
+];
+let grp = ''; const CASES = [];
+for (const t of TESTS){ if (t.g) grp = t.g; else CASES.push(Object.assign(t, {grp})); }
+let results = {}, running = null, sel = 0;
+async function runTest(i){
+  resetAll(); sel = i; running = i; delete results[i]; setSpeed(AUTO ? AUTO : 4); renderTests(); sep(`시나리오 ${i + 1}: ${CASES[i].title}`);
+  try { const [ok, obs, okObs] = await CASES[i].run(); results[i] = {ok, obs: ok && okObs ? okObs : obs}; }
+  catch (e){ if (e !== 'cancel') throw e; return false; }
+  running = null; if (!AUTO) setSpeed(1); renderTests(); return true;
+}
+async function runAll(){ results = {}; for (let i = 0; i < CASES.length; i++){ if (!await runTest(i)) return; } }
+function pick(i){ sel = (i + CASES.length) % CASES.length; renderTests(); }
+const verdict = r => r ? `<span class="badge ${r.ok ? 'ok' : 'bad'}">${r.ok ? '통과' : '문제 발견'}</span>` : '<span class="badge none">미실행</span>';
+function renderTests(){
+  const t = CASES[sel], r = results[sel];
+  $('pPick').innerHTML = CASES.map((c, i) => `<option value="${i}" ${i === sel ? 'selected' : ''}>${i + 1}. ${c.title}</option>`).join('');
+  $('pRun').textContent = running === sel ? '실행 중…' : '▶ 실행';
+  $('pInfo').innerHTML = `<b>기대</b> ${t.expect}` + (r ? ` &nbsp;→&nbsp; <b>결과</b> ${r.obs} ${verdict(r)}` : '');
+  $('vbody').innerHTML = CASES.map((c, i) => `<tr class="${i === sel ? 'sel' : ''} ${running === i ? 'run' : ''}" onclick="pick(${i})">
+    <td class="mono">V-${String(i + 1).padStart(2, '0')}</td><td>${c.grp}</td><td class="mono">${c.req}</td><td><b>${c.title}</b></td><td>${c.expect}</td>
+    <td>${results[i] ? results[i].obs : ''}</td><td>${verdict(results[i])}</td><td><button onclick="event.stopPropagation();runTest(${i})">▶</button></td></tr>`).join('');
+  const v = Object.values(results);
+  $('sum').textContent = `실행 ${v.length} / ${CASES.length} · 통과 ${v.filter(x => x.ok).length} · 문제 ${v.filter(x => !x.ok).length}`;
+}
+
+/* ───────── 그리기 ───────── */
+/* 위에서 본 좌표(판정용) → 정면 그림 좌표. 좌우는 뒤집힘(복도에서 문을 바라봄) */
+const SC = { x0:280, sx:140, y0:312, sy:66 };
+Object.assign(GEO.cam, {ax:277, ay:134});
+const PIRPOS = { right:{x:330, ax:412, ay:146, label:'문 오른쪽 벽'}, top:{x:378, ax:280, ay:30, label:'문 위 가운데'}, left:{x:426, ax:146, ay:146, label:'문 왼쪽 벽'} };
+function pirSet(o){ if (o.pos){ const q = PIRPOS[o.pos]; Object.assign(GEO.pir, {pos:o.pos, x:q.x, ax:q.ax, ay:q.ay}); } if (o.half) GEO.pir.half = o.half; if (o.range) GEO.pir.range = o.range * PXM;
+  if ($('gPir')){ $('gPir').setAttribute('d', conePath(GEO.pir)); $('gPirDev').setAttribute('transform', `translate(${GEO.pir.ax - 412} ${GEO.pir.ay - 146})`); } }
+pirSet({pos:'right'});
+const toS = (x, y) => [SC.x0 - (x - 378) / PXM * SC.sx, SC.y0 + (GEO.wallY - y) / PXM * SC.sy];
+const toTop = (sx, sy) => [378 - (sx - SC.x0) / SC.sx * PXM, GEO.wallY - (sy - SC.y0) / SC.sy * PXM];
+function conePath(c){ const a = c.half * Math.PI / 180, pts = [], [bx, by] = toS(c.x, GEO.wallY);
+  for (let i = 0; i <= 24; i++){ const t = -a + 2 * a * i / 24; pts.push(toS(c.x + Math.sin(t) * c.range, GEO.wallY - Math.cos(t) * c.range)); }
+  return `M${c.ax},${c.ay} L${bx.toFixed(0)},${by} L` + pts.map(p => p[0].toFixed(0) + ',' + p[1].toFixed(0)).join(' L') + ` L${bx.toFixed(0)},${by} Z`; }
+function figure(n, tag, badge, c1, c2, c3){ return `<g class="tok" id="tok${n}" data-n="${n}">
+  <g class="pst"><g transform="translate(-295 -372)"><ellipse cx="295" cy="374" rx="69" ry="12" fill="#32254240"/><path stroke="#292b48" stroke-width="27" d="M279 272l-5 91M311 272l7 91"/><path stroke="#fbf6ef" stroke-width="15" stroke-linecap="round" d="M276 370h-12M317 370h12"/><path d="M249 270Q241 211 263 193Q294 172 327 193Q349 203 343 270" fill="none" stroke="${c2}" stroke-width="24" stroke-linecap="round"/><rect x="254" y="186" width="85" height="104" rx="24" fill="${c1}"/><circle cx="295" cy="155" r="37" fill="#28243b"/><path fill="${c3}" d="M253 194Q262 173 294 183Q336 173 338 194L297 225Z"/><rect x="262" y="207" width="67" height="79" rx="21" fill="#393851"/><rect x="269" y="245" width="53" height="33" rx="8" fill="#545271"/><rect x="288" y="219" width="15" height="10" rx="3" fill="#f2d3a7"/></g></g>
+  <g class="pwk" style="display:none"><ellipse rx="63" ry="11" fill="#3a314a44"/>
+   <g stroke-linecap="round" fill="none"><g stroke="#31365a" stroke-width="26"><path d="M0-110L2-19"><animateTransform attributeName="transform" type="rotate" values="-27 0 -110;27 0 -110;-27 0 -110" dur=".8s" repeatCount="indefinite"/></path><path stroke="#444975" d="M0-110L2-19"><animateTransform attributeName="transform" type="rotate" values="27 0 -110;-27 0 -110;27 0 -110" dur=".8s" repeatCount="indefinite"/></path></g></g>
+   <rect x="-32" y="-211" width="67" height="114" rx="23" fill="${c1}"/><circle cy="-235" r="35" fill="#ffbe93"/><path fill="#28243b" d="M-32-212Q-59-273 0-274Q37-274 39-249L8-248L-8-211Z"/><circle cx="23" cy="-233" r="3"/>
+   <rect x="-49" y="-201" width="33" height="80" rx="14" fill="#d8e6fd"/><circle cy="-113" r="12" fill="#ffc69a"/><path d="M0-186V-121" stroke="${c2}" stroke-width="25" stroke-linecap="round"/></g>
+  <g class="pph" style="display:none" transform="translate(44 -262)"><rect x="-3" y="-3" width="62" height="78" rx="5" fill="#fff" stroke="#28243b" stroke-width="3"/><circle cx="28" cy="26" r="15" fill="#ffbc94"/><path d="M6 72q22-36 44 0Z" fill="#2f8f5d"/><text x="28" y="-10" text-anchor="middle" font-size="15" font-weight="700" fill="#1f6b45">A 사진</text></g>
+  <g transform="translate(0 -300)"><rect x="-52" y="-17" width="104" height="30" rx="15" fill="${badge}"/><text y="4" text-anchor="middle" fill="#fff" font-size="17" font-weight="700">${tag}</text></g></g>`; }
+function buildPlan(){
+  $('plan').innerHTML = `
+  <defs><linearGradient id="wall" x2=".8" y2="1"><stop stop-color="#fff1e2"/><stop offset="1" stop-color="#ceb9b4"/></linearGradient>
+  <linearGradient id="blue" x2="1" y2="1"><stop stop-color="#606780"/><stop offset="1" stop-color="#30304a"/></linearGradient>
+  <g id="other"><rect y="27" width="195" height="284" fill="#a08a89"/><rect x="9" y="36" width="177" height="275" fill="#777684"/><rect x="151" y="168" width="19" height="58" rx="6" fill="#434353"/><path d="M160 201h-31" stroke="#e3dbe0" stroke-width="7" stroke-linecap="round"/></g></defs>
+  <rect x="-230" width="1020" height="556" fill="url(#wall)"/><path fill="#b49f9e" d="M-230 304H790V556H-230Z"/><path stroke="#94818a" stroke-width="1" d="M-230 351H790M-230 413H790M-230 530H790M110 304L-95 556M450 304L655 556M280 304V556M-50 304L-230 435M610 304L790 435"/><path stroke="#998180" stroke-width="12" d="M-230 300H790"/>
+  <use href="#other" x="-201"/><use href="#other" x="564"/>
+  <g fill="white" font-size="19" text-anchor="middle"><text x="-104" y="111">1203</text><text x="661" y="111">1205</text></g>
+  <path fill="#9f8a8b" d="M170 24h220v290H170Z"/><path fill="#22223c" d="M181 32h198v279H181Z"/>
+  <g id="gPanel"><rect x="191" y="40" width="178" height="271" fill="url(#blue)"/><path stroke="#ffffff23" fill="none" d="M204 54H355V294H204Z"/><text x="278" y="105" fill="#f4d9bb" font-size="17" text-anchor="middle" letter-spacing="4">1204</text>
+   <circle id="gCamLens" cx="277" cy="129" r="8" fill="#1f1d32" stroke="#adadbc" stroke-width="2"/><circle cx="275" cy="127" r="2" fill="#90bff5"/>
+   <rect x="325" y="161" width="25" height="67" rx="7" fill="#16182c"/><path d="M333 173h10M333 179h10M333 185h10" stroke="#bebdd3" stroke-dasharray="2 2"/><path d="M339 207h-36" stroke="#c8c9df" stroke-width="8" stroke-linecap="round"/>
+   <circle id="gLedG" cx="332" cy="152" r="5"/><circle id="gLedR" cx="345" cy="152" r="5"/><text id="gBuz" x="338" y="140" text-anchor="middle" font-size="17" font-weight="700" fill="#ffd255">♪</text></g>
+  <g id="gPirDev"><rect x="396" y="124" width="33" height="49" rx="9" fill="#272742"/><circle id="gSensor" cx="412" cy="141" r="11" fill="#f6f4ff"/><path d="M408 164h9" stroke="white"/>
+  <g id="gWaves" stroke="#4affc1" stroke-width="3" fill="none"><path d="M388 139q0 23 24 27M373 136q0 40 38 45M357 134q0 57 52 62"/></g></g>
+  <path fill="#715b65" d="M199 317h163l26 28H169Z"/><path fill="#b9957d" d="M202 320h156l17 19H184Z"/>
+  <ellipse cx="112" cy="330" rx="57" ry="10" fill="#4d344433"/><path fill="#47705a" d="M113 280Q42 226 59 194Q101 199 113 280M112 274Q155 184 165 219Q168 244 112 274M110 268Q77 153 112 157Q142 156 110 268"/><path fill="#709579" d="M108 284Q27 261 55 234Q78 233 108 284M112 261Q109 199 145 182Q159 212 112 261"/><path fill="#ffead4" d="M75 260H148L138 325Q113 337 85 325Z"/>
+  <path id="gPir" class="zone" d="${conePath(GEO.pir)}"/><path id="gCam" class="zone cam" d="${conePath(GEO.cam)}"/>
+  <path d="M771 488H-225m21-13-21 13 21 13" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="16 10"/>
+  <g font-size="17" font-weight="bold" fill="#fff"><rect x="440" y="52" rx="15" width="300" height="34" fill="#086e66"/><text id="gPirLab" x="454" y="75"></text>
+   <rect x="-40" y="52" rx="15" width="186" height="34" fill="#4331bb"/><text x="-26" y="75">카메라 범위 (가정)</text>
+   <text x="560" y="466">← 복도 통행 경로</text></g>
+  <g stroke="#fff" stroke-width="3"><path d="M-210 540h140M-210 533v14M-70 533v14"/></g><text x="-60" y="546" fill="#fff" font-size="16" font-weight="700">1 m</text>
+  <rect id="gObs" x="343" y="286" width="42" height="34" rx="4" fill="#8a4b2a" stroke="#4d2913" stroke-width="2"/>
+  <rect id="gDark" x="-230" width="1020" height="556" fill="#0a0a1c" fill-opacity=".6" pointer-events="none"/>
+  <g id="gFlames"><path d="M208 306Q169 239 218 197Q206 249 235 216Q270 161 237 121Q313 161 301 229Q330 203 322 181Q371 247 338 306Z" fill="#ff5234"/><path d="M237 306Q205 277 241 244Q234 277 263 248Q289 221 270 194Q327 257 303 306Z" fill="#ffd255"/></g>
+  ${figure('B', 'B 미등록', '#b3261e', '#e96631', '#ee773a', '#ffb65e')}${figure('A', 'A 등록', '#1f6b45', '#2f8f5d', '#3fa56f', '#c9ecd6')}`;
+  let drag = null, off = [0, 0]; const svg = $('plan');
+  const pt = e => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+  svg.addEventListener('pointerdown', e => { const g = e.target.closest('.tok'); if (!g) return; drag = g.dataset.n; svg.setPointerCapture(e.pointerId);
+    const p = pt(e), q = toS(people[drag].x, people[drag].y); off = [q[0] - p.x, q[1] - p.y]; });
+  svg.addEventListener('pointermove', e => { if (!drag) return; const p = pt(e), t = toTop(p.x + off[0], Math.max(306, Math.min(552, p.y + off[1])));
+    people[drag].x = Math.max(150, Math.min(610, t[0])); people[drag].y = Math.min(262, t[1]); });
+  svg.addEventListener('pointerup', () => drag = null);
+}
+function render(){
+  $('clock').textContent = fmt(now);
+  const blink = Math.floor(now / 300) % 2 === 0, slow = Math.floor(now / 900) % 2 === 0, blocked = now < ar.blockedUntil, deny = now < ar.denyUntil;
+  const pirInit = now < ar.pirReadyAt, pirBlock = !ar.pir && now < ar.pirBlockUntil, camSeen = rpi.on && rpi.seen.length > 0;
+  $('gPanel').style.transformOrigin = '191px 175px'; $('gPanel').style.transform = `scaleX(${(1 - 0.58 * ar.angle).toFixed(3)})`;
+  $('gPir').classList.toggle('on', ar.pir); $('gCam').classList.toggle('on', camSeen); $('gCam').style.opacity = camIsOn() ? 1 : .3; $('scene').classList.toggle('active', ar.pir);
+  $('gSensor').setAttribute('fill', ar.pir ? '#64ffc6' : pirInit ? '#ffb02e' : pirBlock ? '#9a98b5' : '#f6f4ff');
+  $('gCamLens').setAttribute('stroke', camSeen ? '#59efbd' : !rpi.on ? '#ff5a4d' : camIsOn() ? '#ffd255' : '#5b5a6e');
+  $('gObs').style.display = env.obstacle ? '' : 'none'; $('gDark').style.display = env.dark ? '' : 'none';
+  $('tokB').querySelector('.pph').style.display = people.B.photo ? '' : 'none'; $('bPhoto').classList.toggle('on', !!people.B.photo);
+  $('bFaway').classList.toggle('on', !!people.A.away); $('bFmask').classList.toggle('on', !!people.A.mask); $('bFmiss').classList.toggle('on', !!people.A.missEvery); $('bFalike').classList.toggle('on', !!people.B.alike);
+  $('bT30').classList.toggle('on', CFG.faceThr === 0.30); $('bT36').classList.toggle('on', CFG.faceThr === 0.363); $('bT45').classList.toggle('on', CFG.faceThr === 0.45); $('bDark').classList.toggle('on', env.dark); $('gFlames').style.display = env.fire ? '' : 'none';
+  $('gPirLab').textContent = `사람 감지 센서 범위 · ${GEO.pir.half * 2}° · ${GEO.pir.range / PXM} m`;
+  const pt_ = $('pirTag'); pt_.textContent = '사람 감지 센서 · ' + (pirInit ? `초기화 중 ${Math.ceil((ar.pirReadyAt - now) / 1000)}초` : ar.pir ? '감지' : pirBlock ? '감지 차단' : '대기');
+  pt_.className = 'tag' + (ar.pir ? ' on' : pirInit ? ' warn' : '');
+  const tReal = performance.now();
+  for (const n of ['A', 'B']){ const p = people[n], el = $('tok' + n), q = toS(p.x, p.y), d = (GEO.wallY - p.y) / PXM, vis = act.here(n);
+    el.style.display = vis ? '' : 'none'; if (!vis){ el._sx = null; continue; }
+    if (el._sx != null && Math.abs(q[0] - el._sx) > 1.5){ el._walk = tReal + 350; el._dir = q[0] > el._sx ? 1 : -1; } el._sx = q[0];
+    const wk = tReal < (el._walk || 0), w = el.querySelector('.pwk');
+    el.querySelector('.pst').style.display = wk ? 'none' : ''; w.style.display = wk ? '' : 'none'; w.setAttribute('transform', `scale(${el._dir || 1} 1)`);
+    el.setAttribute('transform', `translate(${q[0].toFixed(1)} ${q[1].toFixed(1)}) scale(${(0.92 + 0.03 * d).toFixed(3)})`); }
+  $('bVisA').textContent = act.here('A') ? '등록된 사람 A 퇴장' : '등록된 사람 A 등장'; $('bVisB').textContent = act.here('B') ? '미등록 방문자 B 퇴장' : '미등록 방문자 B 등장';
+  $('bVisA').classList.toggle('on', act.here('A')); $('bVisB').classList.toggle('on', act.here('B')); $('bPass').disabled = $('bPass1').disabled = !!act.passing;
+  for (const k of ['right', 'top', 'left']) $('bP' + k).classList.toggle('on', GEO.pir.pos === k); $('bH60').classList.toggle('on', GEO.pir.half === 60); $('bH25').classList.toggle('on', GEO.pir.half === 25);
+  let g = false, r = false, bz = false;
+  if (ar.state === 'FIRE'){ g = r = blink; bz = true; }
+  else if (ar.state === 'OPENING') g = blink; else if (ar.state === 'OPEN') g = true; else if (ar.state === 'CLOSING') r = blink;
+  else { r = ar.alone ? slow : true; if (blocked || deny) bz = true; }
+  if (now < ar.forcedBuzzUntil) bz = true;
+  $('ledG').classList.toggle('on', g); $('ledR').classList.toggle('on', r); $('buz').classList.toggle('on', bz);
+  $('gLedG').setAttribute('fill', g ? '#3ddc84' : '#24352c'); $('gLedR').setAttribute('fill', r ? '#ff4d4d' : '#3a2626'); $('gBuz').style.display = bz ? '' : 'none';
+  const dt_ = $('doorTag'); dt_.textContent = '문 ' + stK() + (blocked ? ` · 입력 차단 ${Math.ceil((ar.blockedUntil - now) / 1000)}초` : '') + (ar.alone ? ' · 단독 모드' : '');
+  dt_.className = 'tag r' + (ar.state === 'FIRE' ? ' bad' : ar.state === 'LOCKED' ? '' : ' on');
+  const la = rpi.alerts[rpi.alerts.length - 1];
+  $('result').innerHTML = `<b>카메라</b>${!rpi.on ? '꺼짐 (라즈베리파이 정지)' : !camIsOn() ? '꺼짐 (대기)' : rpi.seen.length ? rpi.seen.map(p => (p.who || p.name) + (p.reg ? ' 일치' : ' 불일치') + (p.score != null ? ` (유사도 ${p.score.toFixed(2)} / 기준 ${CFG.faceThr})` : '')).join(', ') : '켜짐 · 얼굴 없음'}
+    　<b>웹</b>${!webUp() ? (rpi.on ? '접속 불가 (인터넷 두절)' : '접속 불가 (라즈베리파이 정지)') : '문 ' + webK() + (rpi.link ? '' : ' · 아두이노 연결 끊김')}
+    　<b>최근 알림</b><span class="al">${la ? fmt(la.t) + ' ' + la.text : '없음'}</span>　<b>키패드</b>오류 ${ar.fails}회 · 보관 기록 ${ar.buf.length}건`;
+  $('arState').textContent = stK() + (blocked ? ` · 입력 차단 ${Math.ceil((ar.blockedUntil - now) / 1000)}초` : '');
+  $('arMode').textContent = ar.alone ? '단독 모드' : ''; $('arDoor').textContent = ar.angle < 0.03 ? '닫힘' : ar.angle >= 1 ? '완전히 열림' : `${Math.round(ar.angle * 100)}% 열림`;
+  $('arReed').textContent = reedClosed() ? '닫힘 감지' : '열림 감지'; $('arKey').textContent = blocked ? '차단' : `오류 ${ar.fails}회`; $('arBuf').textContent = ar.buf.length + '건';
+  $('rpMode').textContent = rpi.on ? '' : '정지';
+  $('rpLink').textContent = !rpi.on ? '—' : rpi.link ? '연결됨' : '끊김';
+  $('arPir').textContent = now < ar.pirReadyAt ? `초기화 중 (${Math.ceil((ar.pirReadyAt - now) / 1000)}초 남음)` : ar.pir ? `감지 (출력 유지 ${((ar.pirHighUntil - now) / 1000).toFixed(1)}초)` : now < ar.pirBlockUntil ? `감지 차단 (${((ar.pirBlockUntil - now) / 1000).toFixed(1)}초)` : '대기';
+  $('bR3').classList.toggle('on', GEO.pir.range === 3 * PXM); $('bR7').classList.toggle('on', GEO.pir.range === 7 * PXM);
+  $('rpPir').textContent = !rpi.on ? '—' : rpi.pirOn ? '감지 중 → 카메라 켬' : '대기 (감지 시각만 기록)';
+  $('rpCam').textContent = !rpi.on ? '—' : rpi.seen.length ? rpi.seen.map(p => p.name + (p.reg ? '(등록)' : '(미등록)')).join(', ') + ' 보임' : '사람 없음';
+  for (const [id, on] of [['bForce', env.forced], ['bFire', env.fire], ['bObs', env.obstacle], ['bRpi', rpi.on], ['bUsb', env.usb], ['bNet', env.net]]) $(id).classList.toggle('on', on);
+  const sig = webUp() + '|' + rpi.door + '|' + rpi.link + '|' + rpi.alerts.length + '|' + rpi.logs.length + '|' + rpi.seen.map(p => p.name).join();
+  if (sig !== render.sig){ render.sig = sig;
+    $('web').innerHTML = !webUp() ? `<div class="down">서버에 접속할 수 없습니다<br><small>${rpi.on ? '인터넷 두절' : '라즈베리파이 정지'}</small></div>` :
+      `<div class="doorpic"><div class="frame ${rpi.door}"><div class="leaf"></div></div><div><div class="st">${webK()}</div>
+        <div style="color:var(--dim);font-size:12px">아두이노 ${rpi.link ? '연결됨' : '연결 끊김'}</div>
+        <div class="row"><button class="pri" onclick="webOpen()">열기</button><button onclick="webLock()">잠그기</button></div></div></div>
+       <div style="margin-top:8px;font-size:12.5px">카메라: ${rpi.seen.length ? rpi.seen.map(p => p.name).join(', ') + ' 보임' : '사람 없음'}</div>
+       <h2 style="margin-top:10px">알림</h2><div class="alerts">${rpi.alerts.slice(-4).reverse().map(a => `<div class="${a.level}"><span class="t">${fmt(a.t)}</span>${a.text}</div>`).join('') || '<div style="color:var(--dim)">없음</div>'}</div>
+       <h2 style="margin-top:10px">로그</h2><div class="logs">${rpi.logs.slice(-7).reverse().map(l => `<div><span class="t">${fmt(Math.max(0, l.t))}</span>${l.event}${l.detail ? ' · ' + l.detail : ''}</div>`).join('')}</div>`; }
+  renderPhone();
+  if (seqDirty){ seqDirty = false; const el = $('seq');
+    el.innerHTML = seqRows.slice(-120).map(r => { if (r.sep) return `<div class="seqrow"><div class="sep">${r.sep}</div></div>`;
+      const lo = Math.min(r.a, r.b), hi = Math.max(r.a, r.b), self = r.a === r.b;
+      return `<div class="seqrow"><span class="t">${fmt(r.t)}</span><div class="msg ${self ? 'self' : (r.b > r.a ? 'r' : 'l')} ${r.cls}" style="grid-column:${lo + 2} / ${hi + 3}">${r.text}</div></div>`; }).join('');
+    el.scrollTop = el.scrollHeight; }
+}
+
+/* ───────── 폰 화면 ───────── */
+var phTab = 'home', phPop = 0, phSeen = 0;
+function phoneTab(t){ phTab = t; phPop = 0; renderPhone.sig = ''; if (rpi.viewing !== (t === 'camera')) act.view(t === 'camera'); }
+const ico = (n, st = '') => `<svg class="icon" ${st}><use href="#i-${n}"/></svg>`;
+function renderPhone(){
+  if (rpi.alerts.length > phSeen && webUp()) phPop = performance.now() + 5000; phSeen = rpi.alerts.length;
+  const up = webUp(), pop = up && performance.now() < phPop, camOn = camIsOn(), fire = rpi.cause === '화재' && rpi.door === 'open';
+  $('phClock').textContent = fmt(now).slice(0, 5);
+  const sig = [phTab, up, rpi.on, rpi.door, rpi.link, rpi.alerts.length, rpi.logs.length, rpi.seen.map(p => p.name).join(), camOn, pop, fire, rpi.recs.length].join('|');
+  if (sig === renderPhone.sig) return; renderPhone.sig = sig;
+  $('phTabs').innerHTML = [['home', 'house', '홈'], ['camera', 'cam', '카메라'], ['records', 'bell', '기록']].map(t => `<button class="${phTab === t[0] ? 'sel' : ''}" onclick="phoneTab('${t[0]}')">${ico(t[1])}${t[2]}</button>`).join('');
+  const la = rpi.alerts[rpi.alerts.length - 1], open = rpi.door === 'open';
+  const ev = l => `<div class="mrow"><span>${l.event}${l.detail ? ' · ' + l.detail : ''}</span><small>${fmt(Math.max(0, l.t))}</small></div>`;
+  const btn = open ? `<button onclick="webLock()">지금 잠그기</button>` : `<button onclick="webOpen()">잠금 해제</button>`;
+  let h = pop && la ? `<button class="pop" onclick="phoneTab('camera')"><div class="mrow"><b>${ico('bell')} 도어락</b><small>${fmt(la.t)}</small></div><span>${la.text}</span><small>눌러서 카메라 확인하기　›</small></button>` : '';
+  if (!up) h += `<div class="down">서버에 접속할 수 없습니다<br><small>${rpi.on ? '인터넷 두절' : '라즈베리파이 정지'}</small></div>`;
+  else if (phTab === 'home') h += `<div class="mrow"><h2>우리 집</h2><button class="compact" onclick="phoneTab('records')">${ico('bell')}</button></div>
+    <div class="hero ${fire ? 'fire' : rpi.link ? '' : 'off'}"><div class="mrow"><b>현관 도어락</b><span>● ${rpi.link ? '연결됨' : '연결 끊김'}</span></div>
+      <div class="orb">${ico(open ? 'free' : 'lock')}</div><h2>${fire ? '화재 경보 · 비상 개방' : open ? '열려 있어요' : rpi.door === 'locked' ? '잠겨 있어요' : '상태 확인 중'}</h2>${btn}</div>
+    <button class="tile mrow" onclick="phoneTab('camera')"><span>${ico('cam')}현관 카메라</span>›</button>
+    <h3>최근 활동</h3><div class="events">${rpi.logs.slice(-3).reverse().map(ev).join('')}</div>`;
+  else if (phTab === 'camera'){ const p = rpi.seen[0], c = p && p.reg ? ['#2f8f5d', '#c9ecd6'] : ['#e96631', '#ffbc70'];
+    h += `<div class="mrow"><button class="compact" onclick="phoneTab('home')">‹ 홈</button><h2>현관 카메라</h2><small>모의 영상</small></div>
+    <div class="feed"><svg viewBox="0 0 300 352" preserveAspectRatio="xMidYMid slice"><rect width="300" height="352" fill="#d3bcc0"/><path d="M0 0L91 72V218L0 352H300L210 218V72L300 0" fill="#eee3d8"/><path fill="#9d929d" d="M0 352L91 218H210L300 352"/><rect x="91" y="72" width="119" height="146" fill="#c7b9b1"/><rect x="120" y="97" width="60" height="121" fill="url(#blue)"/><path fill="#53566a" d="M236 90l44-27v259l-44-68Z"/><path fill="#fff" d="M113 24h74l-8 11h-58Z"/>
+      ${p ? `<g><path fill="${c[0]}" d="M21 362L33 272Q40 220 150 217Q257 219 267 272L279 362Z"/><path d="M80 236Q96 294 93 365M220 236Q204 294 207 365" stroke="#393851" stroke-width="22" fill="none"/><path d="M118 200v39q32 33 64 0v-39" fill="#db8863"/><path fill="${c[1]}" d="M118 214L150 256L180 214L213 229L177 281L150 260L122 281L86 229Z"/>
+      <circle cx="150" cy="129" r="82" fill="#28243b"/><g fill="#ffbc94"><circle cx="79" cy="156" r="15"/><circle cx="221" cy="156" r="15"/><rect x="82" y="75" width="136" height="155" rx="67"/></g><path fill="#28243b" d="M77 155Q54 53 146 50Q232 41 224 156Q203 125 195 93Q133 134 89 119Z"/><g fill="#28243b"><ellipse cx="122" cy="152" rx="5" ry="7"/><ellipse cx="178" cy="152" rx="5" ry="7"/></g><path d="M135 189q15 13 30 0M112 138l18-2M170 136l18 2" fill="none" stroke="#703e39" stroke-width="4" stroke-linecap="round"/></g>` : ''}</svg>
+      <small>●　CAM 01</small><time>${fmt(now)}</time>${camOn ? '' : '<div class="dark">카메라 꺼짐<br>켜는 중</div>'}</div>
+    <div class="mrow"><b>${!camOn ? '카메라가 꺼져 있어요' : p ? (p.reg ? `등록된 사람 ${p.name}` : '등록되지 않은 사람') + '이 있어요' : '현관 앞이 비어 있어요'}</b><small>${open ? '열림' : '잠김'}</small></div>
+    <button class="primary" onclick="${open ? 'webLock()' : 'webOpen()'}">${open ? '지금 잠그기' : '잠금 해제'}</button>`; }
+  else h += `<h2>활동 기록</h2><small>알림 ${rpi.alerts.length}건 · 로그 ${rpi.logs.length}건 · 키패드 녹화 ${rpi.recs.length}건</small><div class="events" style="max-height:120px;margin-top:8px">${rpi.recs.slice().reverse().map(r => `<div class="mrow"><span>▶ 키패드 녹화 ${Math.round(r.len / 1000)}초 · ${r.who.length ? r.who.join(', ') : '사람 없음'}</span><small>${fmt(r.t)}</small></div>`).join('') || '<div class="mrow"><span>녹화 없음</span></div>'}</div><div class="events" style="height:370px;margin-top:8px">${rpi.logs.slice().reverse().map(ev).join('')}</div>`;
+  $('phBody').innerHTML = h;
+}
+
+/* ───────── 시작 ───────── */
+const AUTO = +new URLSearchParams(location.search).get('auto') || 0;   // ?auto=40 : 전체 자동 실행 (검증용)
+buildPlan(); fresh(); renderTests(); render();
+let frozen = false;
+setInterval(() => { if (!frozen) advance(speed); render(); }, STEP);
+const Q = new URLSearchParams(location.search);
+if (Q.get('view') === 'table') document.querySelector('.stage').style.display = 'none';
+if (Q.has('run')) runTest(+Q.get('run')).then(() => { frozen = true; document.title = 'DONE'; });
+else if (AUTO) runAll().then(() => { const o = CASES.map((t, i) => ({n: i + 1, title: t.title, ok: results[i]?.ok, obs: results[i]?.obs}));
+  const pre = document.createElement('pre'); pre.id = 'auto'; pre.textContent = JSON.stringify(o); document.body.appendChild(pre); document.title = 'DONE'; });
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+# Wokwi (VS Code 확장) 설정. 먼저 컴파일해서 build 폴더를 만든 뒤 "Wokwi: Start Simulator" 를 실행한다.
+[wokwi]
+version = 1
+firmware = 'build/doorlock.ino.hex'
+elf = 'build/doorlock.ino.elf'
+# PC 의 서버 프로그램을 이 가상 아두이노에 연결할 때: 시리얼 포트 이름 대신 rfc2217://localhost:4000
+rfc2217ServerPort = 4000

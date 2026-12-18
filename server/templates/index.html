@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<meta name="color-scheme" content="only light">
+<meta name="mobile-web-app-capable" content="yes">
+<title>원격 디지털 도어락</title>
+<style>
+  /* 폰이 다크 모드여도 밝은 화면을 유지한다 */
+  :root { color-scheme: only light; }
+  @media (prefers-color-scheme: dark) { body { background: #f3f4f6; color: #111827; } }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body { height: 100dvh; overflow: hidden; }   /* 주소창이 있어도 아래 탭이 잘리지 않게 */
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; background: #f3f4f6; color: #111827; margin: 0;
+         display: flex; flex-direction: column; }
+  header { background: #111827; color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex: none; }
+  header h1 { font-size: 16px; margin: 0; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #ef4444; margin-right: 6px; }
+  .dot.on { background: #22c55e; }
+  #linktxt { font-size: 12px; color: #d1d5db; }
+
+  main { flex: 1; overflow-y: auto; padding: 14px 14px 20px; width: 100%; max-width: 560px; margin: 0 auto; }
+  section { display: none; }
+  section.on { display: block; }
+  .card { background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.06); margin-bottom: 12px; }
+  .card h2 { font-size: 13px; margin: 0 0 10px; color: #6b7280; font-weight: 600; }
+  .sub { font-size: 13px; color: #6b7280; }
+  button { font: inherit; font-size: 15px; padding: 12px 14px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; color: #111827; cursor: pointer; }
+  button.big { width: 100%; padding: 18px; font-size: 18px; font-weight: 700; border: 0; color: #fff; background: #16a34a; }
+  button.big:active { background: #15803d; }
+  button.dark { width: 100%; background: #374151; color: #fff; border: 0; }
+  button.small { padding: 6px 12px; font-size: 13px; }
+  input[type=text] { font: inherit; padding: 11px; border-radius: 10px; border: 1px solid #cbd5e1; width: 100%; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  /* 문 */
+  .doorbox { display: flex; gap: 20px; align-items: center; }
+  .frame { width: 96px; height: 156px; background: #1f2937; border: 6px solid #6b7280; border-radius: 4px; perspective: 500px; flex: none; }
+  .door { width: 100%; height: 100%; background: #b45309; border-radius: 2px; transform-origin: left center; transition: transform 1s ease; position: relative; }
+  .door::after { content: ""; position: absolute; right: 9px; top: 50%; width: 9px; height: 9px; border-radius: 50%; background: #fde68a; }
+  .frame.open .door { transform: rotateY(-75deg); }
+  .status { font-size: 28px; font-weight: 800; }
+  .status.open { color: #16a34a; } .status.locked { color: #dc2626; } .status.unknown { color: #6b7280; }
+  #pending { min-height: 18px; margin-top: 4px; }
+
+  /* 영상 */
+  .screen { width: 100%; aspect-ratio: 4 / 3; background: #000; border-radius: 10px; display: block; object-fit: contain; }
+
+  /* 목록 */
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
+  li:last-child { border-bottom: 0; }
+  .ev { font-weight: 600; }
+  .ev.bad { color: #dc2626; } .ev.warn { color: #b45309; } .ev.ok { color: #15803d; }
+  .when { font-size: 12px; color: #6b7280; white-space: nowrap; }
+  .empty { padding: 18px 0; text-align: center; color: #9ca3af; font-size: 14px; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 10px; }
+  .chip { flex: none; padding: 7px 13px; font-size: 13px; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; }
+  .chip.on { background: #111827; color: #fff; border-color: #111827; }
+
+  /* 아래 탭 */
+  nav { flex: none; display: flex; background: #fff; border-top: 1px solid #e5e7eb; padding-bottom: env(safe-area-inset-bottom); }
+  nav button { flex: 1; border: 0; border-radius: 0; background: none; padding: 8px 0 7px; font-size: 11px; color: #6b7280;
+               display: flex; flex-direction: column; align-items: center; gap: 3px; position: relative; }
+  nav button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  nav button.on { color: #16a34a; font-weight: 700; }
+  .badge { position: absolute; top: 4px; left: calc(50% + 6px); min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: #dc2626; color: #fff;
+           font-size: 11px; line-height: 17px; font-weight: 700; }
+
+  #toasts { position: fixed; left: 12px; right: 12px; bottom: calc(70px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; z-index: 10; pointer-events: none; max-width: 536px; margin: 0 auto; }
+  .toast { padding: 11px 14px; border-radius: 10px; color: #fff; font-size: 14px; background: #374151; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+  .toast.ok { background: #16a34a; } .toast.warn { background: #d97706; } .toast.bad { background: #dc2626; }
+</style>
+</head>
+<body>
+<header>
+  <h1>원격 디지털 도어락</h1>
+  <span id="linktxt"><span class="dot" id="linkdot"></span><span id="linklabel">확인 중</span></span>
+</header>
+
+<main>
+  <!-- 문 -->
+  <section id="tab-door" class="on">
+    <div class="card">
+      <h2>문 상태</h2>
+      <div class="doorbox">
+        <div class="frame" id="frame"><div class="door"></div></div>
+        <div>
+          <div class="status unknown" id="status">확인 중</div>
+          <div class="sub" id="pending"></div>
+          <div class="sub" id="camline"></div>
+        </div>
+      </div>
+    </div>
+    <button class="big" onclick="cmd('open')">문 열기</button>
+    <button class="dark" style="margin-top:8px" onclick="cmd('lock')">잠그기</button>
+    <div class="card" style="margin-top:12px">
+      <h2>최근 알림</h2>
+      <ul id="alerts"><li class="empty" style="display:block">아직 알림이 없습니다</li></ul>
+    </div>
+  </section>
+
+  <!-- 실시간 -->
+  <section id="tab-live">
+    <div class="card">
+      <h2>현관 카메라 (실시간)</h2>
+      <img id="video" class="screen" alt="카메라 영상">
+      <div class="sub" style="margin-top:8px" id="camstate"></div>
+      <div class="sub" id="seen"></div>
+    </div>
+    <button class="big" onclick="cmd('open')">문 열기</button>
+    <div class="sub" style="margin-top:10px">이 화면을 보는 동안에는 문 앞에 사람이 없어도 카메라가 켜집니다. 다른 탭으로 가면 꺼집니다.</div>
+  </section>
+
+  <!-- 녹화 -->
+  <section id="tab-rec">
+    <div class="card" id="recplayer" hidden>
+      <h2 id="rectitle">녹화</h2>
+      <img id="recview" class="screen" alt="녹화">
+      <div class="row" style="margin-top:8px"><button class="small" onclick="playRec(curRec)">다시 보기</button></div>
+    </div>
+    <div class="card">
+      <h2>비밀번호 오류 녹화</h2>
+      <ul id="recs"></ul>
+    </div>
+    <div class="sub">비밀번호가 틀렸을 때만, 키를 누르기 시작할 때부터의 화면을 저장합니다.</div>
+  </section>
+
+  <!-- 기록 -->
+  <section id="tab-log">
+    <div class="chips" id="chips">
+      <button class="chip on" data-f="all">전체</button>
+      <button class="chip" data-f="door">출입</button>
+      <button class="chip" data-f="warn">경고</button>
+      <button class="chip" data-f="pir">사람 감지</button>
+      <button class="chip" data-f="sys">장치</button>
+    </div>
+    <div class="card"><ul id="logs"></ul></div>
+  </section>
+
+  <!-- 설정 -->
+  <section id="tab-set">
+    <div class="card">
+      <h2>얼굴 등록</h2>
+      <input type="text" id="name" placeholder="이름">
+      <div class="row" style="margin-top:8px">
+        <button onclick="enroll()">지금 카메라로 등록</button>
+        <button onclick="$('photo').click()">사진 파일로 등록</button>
+        <input type="file" id="photo" accept="image/jpeg,image/png" hidden onchange="enrollPhoto()">
+      </div>
+      <div class="sub" style="margin-top:8px" id="enrollmsg">"지금 카메라로 등록"은 카메라가 켜져 있고 얼굴이 보일 때 됩니다. 각도를 바꿔 2~3장 등록하면 인식이 잘 됩니다.</div>
+      <ul id="faces" style="margin-top:6px"></ul>
+    </div>
+    {% if fake %}
+    <div class="card">
+      <h2>가짜 아두이노 (현장 입력 흉내)</h2>
+      <div class="row">
+        <button class="small" onclick="sim('KEY_OK')">키패드 정답</button>
+        <button class="small" onclick="sim('KEY_FAIL')">키패드 오답</button>
+        <button class="small" onclick="sim('BUTTON')">안쪽 버튼</button>
+        <button class="small" onclick="sim('PIR')">사람 감지</button>
+      </div>
+      <div class="sub" style="margin-top:8px">아두이노가 연결되면 이 칸은 사라집니다.</div>
+    </div>
+    {% endif %}
+    <div class="card">
+      <h2>기타</h2>
+      <div class="row">
+        <button class="small" id="full" onclick="goFull()" hidden>전체 화면</button>
+        <button class="small" onclick="location.href='/pc'">한 화면으로 보기 (PC)</button>
+        <button class="small" onclick="location.href='/logout'">로그아웃</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav id="nav">
+  <button data-tab="door" class="on"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="1"/><circle cx="14.5" cy="12" r="1"/></svg>문</button>
+  <button data-tab="live"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>실시간</button>
+  <button data-tab="rec"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>녹화<span class="badge" id="badge-rec" hidden></span></button>
+  <button data-tab="log"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>기록<span class="badge" id="badge-log" hidden></span></button>
+  <button data-tab="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>설정</button>
+</nav>
+<div id="toasts"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const WARN = ['비밀번호 오류', '입력 차단', '강제 개방', '화재 감지', '미등록 방문자', '명령 거절'];
+const GROUP = e => ['문 열림', '문 닫힘', '개방 시간 연장', '문틈 감지'].includes(e) ? 'door' : WARN.includes(e) ? 'warn' : e === '사람 감지' ? 'pir' : 'sys';
+const LEVEL = e => ['강제 개방', '화재 감지', '입력 차단'].includes(e) ? 'bad' : WARN.includes(e) ? 'warn' : e === '문 열림' ? 'ok' : '';
+
+async function api(method, url, body) {
+  const r = await fetch(url, { method, headers: {'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 401) { location.href = '/login'; return {}; }
+  return r.json();
+}
+
+/* ───── 탭 ───── */
+let tab = 'door';
+const unread = { rec: 0, log: 0 };
+function showBadge(k) { const b = $('badge-' + k); b.hidden = !unread[k]; b.textContent = unread[k] > 99 ? '99+' : unread[k]; }
+function go(t) {
+  tab = t;
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === 'tab-' + t));
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  if (t in unread) { unread[t] = 0; showBadge(t); }
+  setLive();
+  if (t === 'rec') refreshRecs();
+  history.replaceState(null, '', '#' + t);
+  document.querySelector('main').scrollTop = 0;
+}
+$('nav').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.tab); };
+
+/* 실시간 영상은 실시간 탭이 보이는 동안에만 받는다 (받는 동안 카메라가 켜진다) */
+function setLive() {
+  const on = tab === 'live' && !document.hidden;
+  if (on && !$('video').getAttribute('src')) $('video').src = '/video?' + Date.now();
+  if (!on && $('video').getAttribute('src')) { $('video').src = ''; $('video').removeAttribute('src'); }
+}
+document.addEventListener('visibilitychange', setLive);
+
+/* ───── 문 상태: 버튼을 눌렀을 때가 아니라 "문 열림"/"문 닫힘"을 받았을 때만 바뀐다 ───── */
+let pirOn = false;
+function showState(s) {
+  $('status').textContent = { open: '열림', locked: '잠김', unknown: '확인 중' }[s.door];
+  $('status').className = 'status ' + s.door;
+  $('frame').classList.toggle('open', s.door === 'open');
+  $('pending').textContent = '';
+  $('linkdot').classList.toggle('on', !!s.link);
+  $('linklabel').textContent = s.link ? '아두이노 연결됨' : '아두이노 연결 끊김';
+  pirOn = !!s.pir;
+  showCam(s.cam, s.why);
+}
+function showCam(cam, why) {
+  const t = cam ? '카메라 켜짐: ' + why : (why ? '카메라 켜는 중이거나 연결되지 않음 (' + why + ')' : '카메라 꺼짐');
+  $('camline').textContent = (pirOn ? '문 앞에 사람 감지 · ' : '') + t;
+  $('camstate').textContent = t;
+}
+async function cmd(what) {
+  $('pending').textContent = what === 'open' ? '열기 요청 보냄…' : '잠그기 요청 보냄…';
+  if (tab !== 'door') toast(what === 'open' ? '열기 요청을 보냈습니다' : '잠그기 요청을 보냈습니다');
+  await api('POST', '/api/' + what);
+  setTimeout(() => { $('pending').textContent = ''; }, 3000);
+}
+
+/* ───── 알림 ───── */
+function toast(text, level) {
+  const d = document.createElement('div'); d.className = 'toast ' + (level || ''); d.textContent = text;
+  $('toasts').appendChild(d); setTimeout(() => d.remove(), 5000);
+}
+function addAlert(text, level) {
+  toast(text, level);
+  const ul = $('alerts'); if (ul.querySelector('.empty')) ul.replaceChildren();
+  const li = document.createElement('li');
+  const a = document.createElement('span'); a.className = 'ev ' + (level || ''); a.textContent = text;
+  const w = document.createElement('span'); w.className = 'when'; w.textContent = new Date().toTimeString().slice(0, 8);
+  li.append(a, w); ul.prepend(li); while (ul.children.length > 8) ul.lastChild.remove();
+}
+
+/* ───── 기록 ───── */
+let logRows = [], logFilter = 'all';
+function drawLogs() {
+  const rows = logRows.filter(l => logFilter === 'all' || GROUP(l.event) === logFilter);
+  if (!rows.length) { $('logs').innerHTML = '<li class="empty" style="display:block">기록이 없습니다</li>'; return; }
+  $('logs').replaceChildren(...rows.map(l => {
+    const li = document.createElement('li'), left = document.createElement('span');
+    const ev = document.createElement('span'); ev.className = 'ev ' + LEVEL(l.event); ev.textContent = l.event;
+    left.append(ev); if (l.detail) { const d = document.createElement('span'); d.className = 'sub'; d.textContent = '  ' + l.detail; left.append(d); }
+    const w = document.createElement('span'); w.className = 'when'; w.textContent = l.ts.slice(5);
+    li.append(left, w); return li;
+  }));
+}
+$('chips').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; logFilter = b.dataset.f;
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); drawLogs(); };
+
+/* ───── 녹화 ───── */
+let curRec = null;
+function playRec(r) { if (!r) return; curRec = r; $('recplayer').hidden = false; $('rectitle').textContent = r.ts + ' 녹화';
+  $('recview').src = '/rec/' + r.id + '?' + Date.now(); document.querySelector('main').scrollTop = 0; }
+async function refreshRecs() {
+  const rows = await api('GET', '/api/recs');
+  if (!Array.isArray(rows)) return;
+  if (!rows.length) { $('recs').innerHTML = '<li class="empty" style="display:block">저장된 녹화가 없습니다</li>'; return; }
+  $('recs').replaceChildren(...rows.map(r => {
+    const li = document.createElement('li'), s = document.createElement('span');
+    s.innerHTML = '<span class="ev"></span><span class="sub"></span>'; s.firstChild.textContent = r.ts; s.lastChild.textContent = '  ' + (r.frames / 5).toFixed(0) + '초';
+    const b = document.createElement('button'); b.className = 'small'; b.textContent = '보기'; b.onclick = () => playRec(r);
+    li.append(s, b); return li;
+  }));
+}
+
+/* ───── 전체 화면: 주소창과 브라우저 단추를 숨긴다 (폰에서 직접 열었을 때만) ───── */
+if (window === top && document.documentElement.requestFullscreen) $('full').hidden = false;
+function goFull() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => toast('이 브라우저에서는 전체 화면을 쓸 수 없습니다', 'warn')); }
+document.addEventListener('fullscreenchange', () => { $('full').textContent = document.fullscreenElement ? '전체 화면 끝내기' : '전체 화면'; });
+
+/* ───── 얼굴 등록 ───── */
+function sim(what) { api('POST', '/api/sim/' + what); }
+async function enroll() { const r = await api('POST', '/api/faces', { name: $('name').value.trim() }); $('enrollmsg').textContent = r.msg || ''; refreshFaces(); }
+async function enrollPhoto() {
+  const file = $('photo').files[0]; if (!file) return;
+  const fd = new FormData(); fd.append('name', $('name').value.trim()); fd.append('photo', file);
+  const r = await (await fetch('/api/faces', { method: 'POST', body: fd })).json();
+  $('enrollmsg').textContent = r.msg || ''; $('photo').value = ''; refreshFaces();
+}
+async function removeFace(name) { await api('DELETE', '/api/faces/' + encodeURIComponent(name)); refreshFaces(); }
+async function refreshFaces() {
+  const r = await api('GET', '/api/faces');
+  if (!r.faces) return;
+  $('faces').replaceChildren(...Object.entries(r.faces).map(([name, n]) => {
+    const li = document.createElement('li'), s = document.createElement('span'); s.textContent = `${name} (${n}장)`;
+    const b = document.createElement('button'); b.className = 'small'; b.textContent = '삭제'; b.onclick = () => removeFace(name);
+    li.append(s, b); return li;
+  }));
+  $('seen').textContent = r.cam_on && r.seen.length ? '화면: ' + r.seen.map(n => n || '미등록').join(', ') : '';
+  showCam(r.cam_on, r.why);
+}
+
+/* ───── 서버가 밀어 주는 것 ───── */
+const es = new EventSource('/events');
+es.onmessage = e => {
+  const m = JSON.parse(e.data);
+  if (m.kind === 'state') showState(m);
+  else if (m.kind === 'alert') addAlert(m.text, m.level);
+  else if (m.kind === 'log') { logRows.unshift(m); drawLogs(); if (tab !== 'log' && GROUP(m.event) === 'warn') { unread.log++; showBadge('log'); } }
+  else if (m.kind === 'rec') { if (tab === 'rec') refreshRecs(); else { unread.rec++; showBadge('rec'); } }
+};
+
+api('GET', '/api/logs?n=200').then(rows => { if (Array.isArray(rows)) { logRows = rows; drawLogs(); } });
+refreshFaces(); refreshRecs();
+setInterval(refreshFaces, 1000);
+const first = location.hash.slice(1); if (['door', 'live', 'rec', 'log', 'set'].includes(first)) go(first);
+</script>
+</body>
+</html>

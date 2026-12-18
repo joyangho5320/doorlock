@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>원격 디지털 도어락 - 시연</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { font-family: "Malgun Gothic", sans-serif; background: #e5e7eb; color: #111827; margin: 0; display: flex; flex-direction: column; }
+  header { background: #111827; color: #fff; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; flex: none; }
+  header h1 { font-size: 16px; margin: 0; }
+  header a { color: #9ca3af; font-size: 13px; margin-left: 14px; }
+  main { flex: 1; min-height: 0; display: flex; gap: 28px; padding: 20px 28px; align-items: center; justify-content: center; }
+  .left { flex: 1 1 0; min-width: 0; max-width: 860px; }
+  .label { font-size: 13px; font-weight: 700; color: #4b5563; margin: 0 0 8px; }
+  .card { background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  #cam { width: 100%; aspect-ratio: 4 / 3; background: #000; border-radius: 10px; display: block; object-fit: contain; }
+  .info { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .box { background: #f3f4f6; border-radius: 10px; padding: 10px 12px; }
+  .box .k { font-size: 12px; color: #6b7280; }
+  .box .v { font-size: 16px; font-weight: 700; margin-top: 3px; word-break: keep-all; }
+  .v.ok { color: #15803d; } .v.bad { color: #dc2626; } .v.dim { color: #6b7280; }
+
+  /* 폰 모양 */
+  .right { flex: none; height: 100%; display: flex; flex-direction: column; align-items: center; }
+  .phone { flex: 1; min-height: 0; aspect-ratio: 9 / 19; background: #0b0b0d; border-radius: 44px; padding: 12px; position: relative;
+           box-shadow: 0 0 0 2px #3f3f46, 0 18px 40px rgba(0,0,0,.35); }
+  .phone::before { content: ""; position: absolute; top: 20px; left: 50%; transform: translateX(-50%); width: 84px; height: 22px; border-radius: 12px; background: #0b0b0d; z-index: 2; }
+  .phone::after { content: ""; position: absolute; right: -4px; top: 150px; width: 4px; height: 70px; border-radius: 2px; background: #3f3f46; }
+  .screen { width: 100%; height: 100%; border-radius: 33px; overflow: hidden; background: #111827; display: flex; flex-direction: column; }
+  .statusbar { flex: none; height: 34px; background: #111827; color: #fff; font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 22px 3px; }
+  .screen iframe { flex: 1; width: 100%; border: 0; background: #f3f4f6; }
+  @media (max-width: 900px) { main { flex-direction: column; overflow-y: auto; } .right { height: 760px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>원격 디지털 도어락 - 시연 화면</h1>
+  <span><a href="/">폰 화면만</a><a href="/pc">한 화면 판</a><a href="/logout">로그아웃</a></span>
+</header>
+<main>
+  <div class="left">
+    <p class="label">현관 카메라 (라즈베리파이가 보는 화면 · 얼굴 인식)</p>
+    <div class="card">
+      <img id="cam" src="/video?monitor=1" alt="현관 카메라">
+      <div class="info">
+        <div class="box"><div class="k">카메라</div><div class="v dim" id="v-cam">꺼짐</div></div>
+        <div class="box"><div class="k">인식 결과</div><div class="v dim" id="v-seen">-</div></div>
+        <div class="box"><div class="k">사람 감지 센서</div><div class="v dim" id="v-pir">없음</div></div>
+        <div class="box"><div class="k">문</div><div class="v dim" id="v-door">확인 중</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="right">
+    <p class="label">폰 화면</p>
+    <div class="phone"><div class="screen">
+      <div class="statusbar"><span id="clock">12:00</span><span>Wi-Fi</span></div>
+      <iframe src="/" title="폰 화면"></iframe>
+    </div></div>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+function set(id, text, cls) { $(id).textContent = text; $(id).className = 'v ' + (cls || ''); }
+function tick() { const d = new Date(); $('clock').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+tick(); setInterval(tick, 10000);
+
+const es = new EventSource('/events');
+es.onmessage = e => {
+  const m = JSON.parse(e.data);
+  if (m.kind !== 'state') return;
+  set('v-door', { open: '열림', locked: '잠김', unknown: '확인 중' }[m.door], m.door === 'open' ? 'ok' : m.door === 'locked' ? 'bad' : 'dim');
+  set('v-pir', m.pir ? '감지 중' : '없음', m.pir ? 'ok' : 'dim');
+};
+async function poll() {
+  const r = await (await fetch('/api/faces')).json().catch(() => ({}));
+  if (!r.faces) return;
+  set('v-cam', r.cam_on ? '켜짐 (' + r.why + ')' : (r.why ? '켜는 중' : '꺼짐'), r.cam_on ? 'ok' : 'dim');
+  if (!r.cam_on || !r.seen.length) set('v-seen', r.cam_on ? '얼굴 없음' : '-', 'dim');
+  else set('v-seen', r.seen.map(n => n || '미등록').join(', '), r.seen[0] ? 'ok' : 'bad');
+}
+poll(); setInterval(poll, 700);
+</script>
+</body>
+</html>
